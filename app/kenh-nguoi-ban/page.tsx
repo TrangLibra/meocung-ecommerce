@@ -85,7 +85,11 @@ export default function SellerOnboardingPage() {
               ← Về Trang Chủ
             </Link>
             <a
-              href="https://meocung-medusa.vercel.app"
+              href={
+                typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
+                  ? 'https://meocung-medusa-git-dev-trang-tranglibras-projects.vercel.app'
+                  : 'https://meocung-medusa-tranglibras-projects.vercel.app'
+              }
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold"
