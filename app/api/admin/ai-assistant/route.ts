@@ -86,6 +86,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const message = typeof body.message === 'string' ? body.message.trim() : '';
     const attachedImage = typeof body.image === 'string' ? body.image.trim() : '';
+    const attachedVideo = typeof body.video === 'string' ? body.video.trim() : '';
     const excelRows = Array.isArray(body.excelRows) ? body.excelRows : [];
     const attachedFiles = Array.isArray(body.files) ? body.files : [];
 
@@ -166,6 +167,7 @@ export async function POST(request: Request) {
         const category = catRaw.includes('pate') ? 'pate-cho-meo' : catRaw.includes('cat') || catRaw.includes('cát') ? 'cat-ve-sinh' : catRaw.includes('phu') || catRaw.includes('phụ') || catRaw.includes('do choi') || catRaw.includes('đồ chơi') ? 'phu-kien' : 'thuc-an-hat';
         const desc = String(pickField(raw, /mo ta|mô tả|desc/i) || `Sản phẩm ${name} chính hãng Mèo Cưng Pet Shop.`).trim();
         const directImg = String(pickField(raw, /^(ảnh|anh|hình|hinh|image|img|photo|thumbnail|url ảnh|link ảnh|file ảnh)/i) || '').trim();
+        const videoUrl = String(pickField(raw, /^(video|video_url|link video|url video|vd)/i) || '').trim();
         const matchedImg = typeof raw.__matchedImage === 'string' && raw.__matchedImage ? raw.__matchedImage : '';
         if (matchedImg) matchedImgCount++;
         const finalImg = matchedImg || (directImg.startsWith('http') || directImg.startsWith('data:') ? directImg : DEFAULT_CAT_IMGS[category]);
@@ -186,6 +188,7 @@ export async function POST(request: Request) {
             inventory: nextInventory,
             weight: weight || duplicate.weight,
             image: finalImg || duplicate.image,
+            video_url: videoUrl || duplicate.video_url || '',
             description: desc || duplicate.description,
           });
           duplicate.inventory = updated.inventory;
@@ -210,6 +213,7 @@ export async function POST(request: Request) {
             weight,
             category,
             image: finalImg,
+            video_url: videoUrl || '',
             description: desc,
           });
           existingProducts.push(created);
@@ -318,8 +322,8 @@ Quy tắc payload theo từng action.type:
 - "delete_post": { "title": "Tiêu đề bài viết cần xóa" }
 - "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
 - "delete_voucher": { "code": "MÃ_VOUCHER" }
-- "create_product": { "name": "Tên SP", "price": number, "inventory": number, "weight": "1kg", "category": "handle danh mục", "image": "url ảnh nếu có", "description": "mô tả ngắn" }
-- "update_product": { "name": "Tên SP cần sửa", "price": number (tuỳ chọn), "inventory": number (tuỳ chọn), "image": "url ảnh nếu có", "description": "mô tả nếu có" }
+- "create_product": { "name": "Tên SP", "price": number, "inventory": number, "weight": "1kg", "category": "handle danh mục", "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả ngắn" }
+- "update_product": { "name": "Tên SP cần sửa", "price": number (tuỳ chọn), "inventory": number (tuỳ chọn), "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả nếu có" }
 - "delete_product": { "name": "Tên SP cần xóa" }
 - "create_category": { "name": "Tên danh mục mới", "description": "mô tả ngắn (tuỳ chọn)" }
 - "delete_category": { "name": "Tên danh mục cần xóa" }
@@ -373,6 +377,7 @@ Quy tắc payload theo từng action.type:
         weight: String(payload.weight || '1kg'),
         category: cat,
         image: img,
+        video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
         description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),
       });
       actionExecuted = true;
@@ -383,11 +388,13 @@ Quy tắc payload theo từng action.type:
       const target = products.find((p) => p.name.toLowerCase().includes(q));
       if (target) {
         const nextImg = attachedImage || (typeof payload.image === 'string' && payload.image.trim()) || target.image;
+        const nextVideo = attachedVideo || (typeof payload.video_url === 'string' && payload.video_url.trim()) || target.video_url || '';
         const updated = await upsertNeonProduct({
           ...target,
           price: payload.price !== undefined ? Number(payload.price) : target.price,
           inventory: payload.inventory !== undefined ? Number(payload.inventory) : target.inventory,
           image: nextImg,
+          video_url: nextVideo,
           description: payload.description ? String(payload.description) : target.description,
         });
         actionExecuted = true;

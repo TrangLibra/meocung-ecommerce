@@ -38,6 +38,7 @@ function mapNeonToProduct(found: any): Product {
     originalPrice: Number(found.price) || 0,
     weight: String(found.actual_weight || found.weight || '1kg'),
     image: String(found.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800&auto=format&fit=crop&q=80'),
+    video_url: String(found.video_url || ''),
     description: String(found.description || ''),
     rating: 5,
     reviews: 12,
@@ -75,7 +76,44 @@ export default function ProductDetailPage() {
   const vouchers = useActiveVouchers();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [reviewsList, setReviewsList] = useState<{ id: string; reviewer_name: string; rating: number; comment: string; created_at: string }[]>([]);
+  const [reviewName, setReviewName] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
   const featuredScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    fetch('/api/reviews', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.reviews)) setReviewsList(data.reviews);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewComment.trim() || submittingReview) return;
+    setSubmittingReview(true);
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reviewer_name: reviewName.trim() || 'Khách hàng Mèo Cưng',
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.review) {
+        setReviewsList((prev) => [data.review, ...prev]);
+        setReviewComment('');
+      }
+    } catch {}
+    setSubmittingReview(false);
+  };
 
   useEffect(() => {
     if (staticProduct) {
@@ -174,9 +212,24 @@ export default function ProductDetailPage() {
 
       {/* Product Main Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 bg-white p-6 sm:p-10 rounded-3xl border border-gray-200">
-        {/* Left: Image */}
-        <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 relative">
-          <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+        {/* Left: Image & Video */}
+        <div className="space-y-3">
+          <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 relative">
+            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+          </div>
+          {(product as any).video_url && (
+            <div className="rounded-2xl overflow-hidden border border-gray-200 bg-black">
+              {/youtube\.com|youtu\.be/i.test(String((product as any).video_url)) ? (
+                <iframe
+                  src={String((product as any).video_url).replace('watch?v=', 'embed/').replace('youtu.be/', 'youtube.com/embed/')}
+                  className="w-full aspect-video border-0"
+                  allowFullScreen
+                />
+              ) : (
+                <video src={String((product as any).video_url)} controls className="w-full max-h-72 object-contain" />
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right: Info */}
@@ -370,6 +423,107 @@ export default function ProductDetailPage() {
             <span className="font-bold text-gray-800 block mb-0.5">Cam kết</span>
             100% Chính hãng • Đổi trả trong 7 ngày
           </div>
+        </div>
+      </section>
+
+      {/* Đánh Giá Khách Hàng */}
+      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
+              <span>⭐</span>
+              <span>Đánh Giá Khách Hàng</span>
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {reviewsList.length} đánh giá đã xác thực • Trung bình{' '}
+              <strong className="text-amber-500">
+                {reviewsList.length > 0
+                  ? (reviewsList.reduce((sum, r) => sum + r.rating, 0) / reviewsList.length).toFixed(1)
+                  : '5.0'}
+                /5 ⭐
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        {/* Form gửi đánh giá mới */}
+        <form onSubmit={handleSubmitReview} className="p-4 rounded-2xl bg-orange-50/40 border border-orange-100 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <input
+              type="text"
+              value={reviewName}
+              onChange={(e) => setReviewName(e.target.value)}
+              placeholder="Tên của bạn (VD: Minh Anh)"
+              className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs text-gray-900 outline-none focus:border-[#ff7f5c]"
+            />
+            <div className="flex items-center gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewRating(star)}
+                  className="p-0.5 cursor-pointer"
+                >
+                  <Star
+                    className={`w-5 h-5 ${
+                      star <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              required
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."
+              className="flex-1 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs text-gray-900 outline-none focus:border-[#ff7f5c]"
+            />
+            <button
+              type="submit"
+              disabled={submittingReview}
+              className="px-4 py-2 rounded-xl bg-[#ff7f5c] hover:bg-[#f0643d] text-white font-bold text-xs shrink-0 disabled:opacity-60 cursor-pointer"
+            >
+              {submittingReview ? 'Đang gửi...' : 'Gửi đánh giá'}
+            </button>
+          </div>
+        </form>
+
+        {/* Danh sách đánh giá */}
+        <div className="space-y-3">
+          {reviewsList.length === 0 ? (
+            <p className="text-xs text-gray-400 text-center py-4">Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
+          ) : (
+            reviewsList.map((rev) => (
+              <div key={rev.id} className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-full bg-orange-100 text-[#ff7f5c] font-black text-xs flex items-center justify-center">
+                      {rev.reviewer_name.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="text-xs font-bold text-gray-900">{rev.reviewer_name}</span>
+                    <div className="flex items-center">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={`w-3.5 h-3.5 ${
+                            i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-gray-400">
+                    {new Date(rev.created_at).toLocaleDateString('vi-VN')}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pl-9">{rev.comment}</p>
+              </div>
+            ))
+          )}
         </div>
       </section>
 

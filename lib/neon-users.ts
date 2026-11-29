@@ -10,6 +10,7 @@ export interface NeonCustomer {
   email: string;
   phone: string | null;
   address: string | null;
+  avatar?: string | null;
   status: 'active' | 'blocked';
   source: string;
   last_login_at: string | null;
@@ -39,6 +40,7 @@ async function ensureTable(): Promise<void> {
   await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "name" text NULL;`);
   await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "phone" text NULL;`);
   await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "address" text NULL;`);
+  await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "avatar" text NULL;`);
   await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "status" text NOT NULL DEFAULT 'active';`);
   await pool.query(`ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamptz NULL;`);
   globalForPg.__meocungUsersTableReady = true;
@@ -57,6 +59,7 @@ function mapRowToCustomer(row: any): NeonCustomer {
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     address: row.address ? String(row.address) : null,
+    avatar: row.avatar ? String(row.avatar) : null,
     status: row.status === 'blocked' ? 'blocked' : 'active',
     source: row.role ? String(row.role) : 'customer',
     last_login_at: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
@@ -65,13 +68,14 @@ function mapRowToCustomer(row: any): NeonCustomer {
   };
 }
 
-export function neonCustomerToPublicUser(c: NeonCustomer): PublicUser {
+export function neonCustomerToPublicUser(c: NeonCustomer): PublicUser & { avatar?: string } {
   return {
     id: c.id,
     name: c.name,
     email: c.email,
     phone: c.phone || undefined,
     address: c.address || undefined,
+    avatar: c.avatar || undefined,
     createdAt: c.created_at,
   };
 }
@@ -235,6 +239,8 @@ export async function updateNeonUser(
     name?: string;
     email?: string;
     phone?: string | null;
+    address?: string | null;
+    avatar?: string | null;
     status?: 'active' | 'blocked';
     password?: string;
   }
@@ -263,6 +269,16 @@ export async function updateNeonUser(
   if (input.phone !== undefined) {
     params.push(typeof input.phone === 'string' && input.phone.trim() ? input.phone.trim() : null);
     sets.push(`"phone" = $${params.length}`);
+  }
+
+  if (input.address !== undefined) {
+    params.push(typeof input.address === 'string' && input.address.trim() ? input.address.trim() : null);
+    sets.push(`"address" = $${params.length}`);
+  }
+
+  if (input.avatar !== undefined) {
+    params.push(typeof input.avatar === 'string' && input.avatar.trim() ? input.avatar.trim() : null);
+    sets.push(`"avatar" = $${params.length}`);
   }
 
   if (input.status === 'active' || input.status === 'blocked') {

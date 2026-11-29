@@ -325,6 +325,14 @@ export default function HeaderClient() {
                       <span>Giỏ hàng của tôi ({totalItems})</span>
                     </Link>
                     <Link
+                      href="/profile"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] font-semibold transition-colors"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>Thông tin cá nhân</span>
+                    </Link>
+                    <Link
                       href="/orders"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition"

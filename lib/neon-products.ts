@@ -24,6 +24,7 @@ export interface NeonProduct {
   public_meta: Record<string, string>;
   private_meta: Record<string, string>;
   image: string;
+  video_url?: string;
   description: string;
   created_at: string;
   updated_at: string;
@@ -92,6 +93,7 @@ function mapProductRow(r: any): NeonProduct {
     public_meta: meta.public_meta && typeof meta.public_meta === 'object' ? meta.public_meta : {},
     private_meta: meta.private_meta && typeof meta.private_meta === 'object' ? meta.private_meta : {},
     image: String(r.thumbnail || ''),
+    video_url: String(meta.video_url || ''),
     description: String(r.description || ''),
     created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
     updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString(),
@@ -145,6 +147,7 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
     attributes: input.attributes || {},
     public_meta: input.public_meta || {},
     private_meta: input.private_meta || {},
+    video_url: input.video_url || '',
   };
 
   const { rows } = await pool.query(
