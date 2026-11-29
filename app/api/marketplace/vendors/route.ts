@@ -41,6 +41,8 @@ export async function ensureMarketplaceVendorsTable() {
   `);
   await pool.query(`ALTER TABLE marketplace_vendors ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS vendor_id TEXT NULL;`);
+  await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "deleted_at" timestamptz NULL;`);
+  await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "vendor_id" text NULL;`);
 
   const cnt = await pool.query(`SELECT COUNT(*)::int AS cnt FROM marketplace_vendors WHERE deleted_at IS NULL`);
   if (cnt.rows[0]?.cnt === 0) {
