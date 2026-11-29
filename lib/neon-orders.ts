@@ -15,12 +15,17 @@ export interface NeonOrderItem {
   name: string;
   quantity: number;
   price: number;
+  vendor_id?: string;
+  vendor_name?: string;
 }
 
 export interface NeonOrder {
   id: string;
   order_code: string;
   user_id: string | null;
+  vendor_id: string | null;
+  vendor_name: string | null;
+  parent_order_id: string | null;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
@@ -67,6 +72,9 @@ async function ensureOrderTable(): Promise<void> {
   await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "internal_note" text NULL;`);
   await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "timeline" jsonb NOT NULL DEFAULT '[]'::jsonb;`);
   await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "deleted_at" timestamptz NULL;`);
+  await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "vendor_id" text NULL;`);
+  await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "vendor_name" text NULL;`);
+  await pool.query(`ALTER TABLE "orders" ADD COLUMN IF NOT EXISTS "parent_order_id" text NULL;`);
   globalForOrderPg.__meocungOrdersTableReady = true;
 }
 
@@ -79,6 +87,9 @@ function mapRowToOrder(row: any): NeonOrder {
     id: String(row.id),
     order_code: row.order_code ? String(row.order_code) : `ORD-${row.id}`,
     user_id: row.user_id ? String(row.user_id) : null,
+    vendor_id: row.vendor_id ? String(row.vendor_id) : null,
+    vendor_name: row.vendor_name ? String(row.vendor_name) : null,
+    parent_order_id: row.parent_order_id ? String(row.parent_order_id) : null,
     customer_name: String(row.customer_name || ''),
     customer_email: row.customer_email ? String(row.customer_email) : '',
     customer_phone: String(row.customer_phone || ''),
@@ -100,6 +111,9 @@ function mapRowToOrder(row: any): NeonOrder {
 export async function createNeonOrder(input: {
   orderCode: string;
   userId?: string | null;
+  vendorId?: string | null;
+  vendorName?: string | null;
+  parentOrderId?: string | null;
   name: string;
   email: string;
   phone: string;
@@ -125,14 +139,17 @@ export async function createNeonOrder(input: {
   ];
   const { rows } = await pool.query(
     `INSERT INTO "orders" (
-      "order_code", "user_id", "customer_name", "customer_email",
+      "order_code", "user_id", "vendor_id", "vendor_name", "parent_order_id", "customer_name", "customer_email",
       "customer_phone", "shipping_address", "notes", "internal_note", "items", "timeline",
       "subtotal", "shipping_fee", "total_amount", "order_status", "created_at", "updated_at"
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, $13, $14, now(), now())
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14, $15, $16, $17, now(), now())
     RETURNING *`,
     [
       input.orderCode,
       input.userId || null,
+      input.vendorId || null,
+      input.vendorName || null,
+      input.parentOrderId || null,
       input.name,
       input.email,
       input.phone,
@@ -153,11 +170,17 @@ export async function createNeonOrder(input: {
 export async function listNeonOrders(options?: {
   q?: string;
   status?: string;
+  vendorId?: string;
 }): Promise<NeonOrder[]> {
   await ensureOrderTable();
   const pool = getPool();
   const params: unknown[] = [];
   const where: string[] = ['"deleted_at" IS NULL'];
+
+  if (options?.vendorId && options.vendorId.trim()) {
+    params.push(options.vendorId.trim());
+    where.push(`"vendor_id" = $${params.length}`);
+  }
 
   if (
     options?.status &&

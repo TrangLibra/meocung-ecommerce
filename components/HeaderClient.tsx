@@ -256,8 +256,15 @@ export default function HeaderClient() {
           )}
         </div>
 
-        {/* Actions: Admin Edit, Hotline & Cart with real count */}
+        {/* Actions: Seller Portal, Admin Edit, Hotline & Cart with real count */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <Link
+            href="/kenh-nguoi-ban"
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 text-[#ff7f5c] hover:bg-orange-100 text-xs font-bold border border-orange-200 transition"
+          >
+            <span>🏪 Kênh Người Bán</span>
+          </Link>
+
           <a
             href="https://meocung-payload.vercel.app/admin"
             target="_blank"

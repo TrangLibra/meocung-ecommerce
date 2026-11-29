@@ -16,7 +16,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q') || undefined;
     const status = searchParams.get('status') || undefined;
-    const orders = await listNeonOrders({ q, status });
+    const vendorId = searchParams.get('vendor_id') || undefined;
+    const orders = await listNeonOrders({ q, status, vendorId });
     return NextResponse.json(
       { orders, count: orders.length },
       { status: 200, headers: CORS_HEADERS }
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
 
     const order = await createNeonOrder({
       orderCode,
+      vendorId: body.vendor_id ? String(body.vendor_id) : null,
+      vendorName: body.vendor_name ? String(body.vendor_name) : null,
       name: String(body.customer_name || 'Khách tại quầy'),
       email: String(body.customer_email || ''),
       phone: String(body.customer_phone || '0000000000'),

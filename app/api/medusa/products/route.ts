@@ -44,6 +44,7 @@ function formatProductRow(p: any, idx = 0) {
     inventory: Number(meta.inventory ?? 100),
     weight: meta.weight || '1kg',
     vendor: meta.vendor || 'Mèo Cưng Official',
+    vendor_id: meta.vendor_id || 'vendor_meocung_official',
     collection_id: meta.collection_id || '',
     image: p.image || p.thumbnail || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800',
     categorySlug: catSlug,
@@ -61,6 +62,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const handle = searchParams.get('handle') || searchParams.get('slug');
+    const vendorId = searchParams.get('vendor_id');
 
     if (handle) {
       const res = await pool.query(
@@ -84,7 +86,9 @@ export async function GET(request: NextRequest) {
        ORDER BY created_at DESC`
     );
 
-    const formattedProducts = res.rows.map((p, idx) => formatProductRow(p, idx));
+    const formattedProducts = res.rows
+      .map((p, idx) => formatProductRow(p, idx))
+      .filter((p) => !vendorId || p.vendor_id === vendorId);
     return NextResponse.json({ products: formattedProducts, count: formattedProducts.length }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error querying products from PostgreSQL:', err);
@@ -119,6 +123,7 @@ export async function POST(request: NextRequest) {
       inventory: Number(body.inventory ?? 100),
       weight: body.weight || '1kg',
       vendor: body.vendor || 'Mèo Cưng Official',
+      vendor_id: body.vendor_id || 'vendor_meocung_official',
       category: body.category || 'thuc-an-hat',
       categoryName: body.categoryName || 'Thức ăn hạt',
       collection_id: body.collection_id || '',
@@ -165,6 +170,7 @@ export async function PUT(request: NextRequest) {
       ...(body.inventory !== undefined ? { inventory: Number(body.inventory) } : {}),
       ...(body.weight !== undefined ? { weight: body.weight } : {}),
       ...(body.vendor !== undefined ? { vendor: body.vendor } : {}),
+      ...(body.vendor_id !== undefined ? { vendor_id: body.vendor_id } : {}),
       ...(body.category !== undefined ? { category: body.category } : {}),
       ...(body.categoryName !== undefined ? { categoryName: body.categoryName } : {}),
       ...(body.collection_id !== undefined ? { collection_id: body.collection_id } : {}),
