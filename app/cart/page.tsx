@@ -7,6 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import { Trash2, ArrowRight, CheckCircle2, ShoppingBag, Mail, Lock, LogIn } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import CatDialog from '@/components/CatDialog';
+import MapAddressPicker from '@/components/MapAddressPicker';
 import { getProductDiscount, useActiveVouchers } from '@/lib/useActiveVouchers';
 import { PRODUCTS } from '@/lib/products';
 
@@ -19,6 +20,7 @@ export default function CartPage() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [mapOpen, setMapOpen] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [ordered, setOrdered] = useState(false);
@@ -305,14 +307,25 @@ export default function CartPage() {
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Địa chỉ nhận hàng tại TP.HCM *</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-bold text-gray-700">Địa chỉ nhận hàng *</label>
+                <button
+                  type="button"
+                  onClick={() => setMapOpen(true)}
+                  className="text-[11px] font-bold text-[#ff7f5c] hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <span>🗺️</span>
+                  <span>Chọn trên bản đồ</span>
+                </button>
+              </div>
               <input
                 type="text"
                 required
                 value={address}
+                onClick={() => setMapOpen(true)}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Số nhà, tên đường, Phường/Quận..."
-                className="w-full text-xs p-2.5 rounded-xl border border-gray-200 outline-none focus:border-[#ff7f5c]"
+                placeholder="Nhấn vào đây để chọn địa chỉ trên bản đồ hoặc nhập trực tiếp..."
+                className="w-full text-xs p-2.5 rounded-xl border border-gray-200 outline-none focus:border-[#ff7f5c] cursor-pointer"
               />
             </div>
 
@@ -454,6 +467,13 @@ export default function CartPage() {
           </form>
         </div>
       </div>
+
+      <MapAddressPicker
+        open={mapOpen}
+        initialAddress={address}
+        onSelect={(picked) => setAddress(picked)}
+        onClose={() => setMapOpen(false)}
+      />
 
       <CatDialog
         open={Boolean(alertMessage)}
