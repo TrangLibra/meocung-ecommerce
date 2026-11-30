@@ -40,7 +40,7 @@ export async function GET(request: Request) {
           if (!pCat.includes(catNorm)) return false;
         }
         if (!tokens.length) return true;
-        const hay = normalizeVn(`${p.name} ${p.sku} ${p.category_name} ${p.description} ${p.weight}`);
+        const hay = normalizeVn(`${p.name} ${p.sku} ${p.category_name} ${p.vendor || ''} ${p.description} ${p.weight}`);
         return tokens.every((t) => hay.includes(t));
       })
       .map((p) => ({
@@ -50,6 +50,8 @@ export async function GET(request: Request) {
         originalPrice: p.price,
         category: p.category,
         categoryName: p.category_name || 'Sản phẩm Mèo Cưng',
+        vendor: p.vendor || 'Mèo Cưng Official',
+        vendor_id: p.vendor_id || '',
         image: p.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=400&auto=format&fit=crop&q=80',
         weight: p.weight,
         description: p.description,
