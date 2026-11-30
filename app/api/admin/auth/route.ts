@@ -62,10 +62,37 @@ export async function POST(request: NextRequest) {
   try {
     await ensureProfileCols();
     const body = await request.json();
-    const email = String(body.email || '').trim().toLowerCase();
+    const ssoToken = String(body.sso_token || '').trim();
+    let email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    let isSsoVerified = false;
 
-    if (!email || !password) {
+    if (ssoToken) {
+      const [payloadB64, sig] = ssoToken.split('.');
+      if (!payloadB64 || !sig) {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+      }
+      const secret =
+        process.env.AUTH_SECRET ||
+        process.env.PAYLOAD_SECRET ||
+        'meocung_auth_secret_key_2026_super_secure';
+      const expectedSig = crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
+      if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+      }
+      try {
+        const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+        if (!parsed?.email || !parsed?.exp || Date.now() > Number(parsed.exp)) {
+          return NextResponse.json({ error: 'Phiên đăng nhập nhanh đã hết hạn' }, { status: 401, headers: corsHeaders });
+        }
+        email = String(parsed.email).trim().toLowerCase();
+        isSsoVerified = true;
+      } catch {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh bị lỗi' }, { status: 401, headers: corsHeaders });
+      }
+    }
+
+    if (!email || (!isSsoVerified && !password)) {
       return NextResponse.json({ error: 'Vui lòng nhập Email và Mật khẩu' }, { status: 400, headers: corsHeaders });
     }
 
@@ -89,7 +116,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa' }, { status: 403, headers: corsHeaders });
     }
 
-    if (!verifyPassword(password, user.salt, user.hash)) {
+    if (!isSsoVerified && !verifyPassword(password, user.salt, user.hash)) {
       return NextResponse.json({ error: 'Email hoặc mật khẩu không đúng' }, { status: 401, headers: corsHeaders });
     }
 

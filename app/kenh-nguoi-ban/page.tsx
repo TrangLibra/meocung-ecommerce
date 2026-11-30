@@ -38,11 +38,35 @@ export default function SellerOnboardingPage() {
   const [loginPassword, setLoginPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
+  const [openingPortal, setOpeningPortal] = useState(false);
 
   const portalUrl =
     typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
       ? 'https://meocung-medusa-git-dev-trang-tranglibras-projects.vercel.app'
       : 'https://meocung-medusa-tranglibras-projects.vercel.app';
+
+  const openSellerPortal = async () => {
+    if (!user?.email) {
+      window.open(portalUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setOpeningPortal(true);
+    const win = window.open('about:blank', '_blank');
+    let targetUrl = portalUrl;
+    try {
+      const res = await fetch('/api/marketplace/sso', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.token) {
+        targetUrl = `${portalUrl}?sso=${encodeURIComponent(data.token)}`;
+      }
+    } catch {}
+    if (win) {
+      win.location.href = targetUrl;
+    } else {
+      window.location.href = targetUrl;
+    }
+    setOpeningPortal(false);
+  };
 
   useEffect(() => {
     if (!user?.email) {
@@ -162,15 +186,15 @@ export default function SellerOnboardingPage() {
               <span>Đã có tài khoản / Shop? Đăng nhập ngay</span>
             </button>
           )}
-          <a
-            href={portalUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/30 transition"
+          <button
+            type="button"
+            onClick={openSellerPortal}
+            disabled={openingPortal}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/30 transition cursor-pointer"
           >
-            <span>🚀 Mở Seller Portal</span>
+            <span>{openingPortal ? '⏳ Đang mở...' : '🚀 Mở Seller Portal'}</span>
             <ArrowRight className="w-4 h-4" />
-          </a>
+          </button>
         </div>
       </div>
 
@@ -233,15 +257,15 @@ export default function SellerOnboardingPage() {
             >
               🏬 Xem Trang Gian Hàng
             </Link>
-            <a
-              href={portalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm"
+            <button
+              type="button"
+              onClick={openSellerPortal}
+              disabled={openingPortal}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
             >
-              <span>🔐 Đi tới Seller Portal</span>
+              <span>{openingPortal ? '⏳ Đang đăng nhập Seller Portal...' : '🔐 Đi tới Seller Portal'}</span>
               <ArrowRight className="w-4 h-4" />
-            </a>
+            </button>
           </div>
 
           <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2">
