@@ -16,7 +16,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 
 export default function SellerOnboardingPage() {
-  const { user, loading: authLoading, login } = useAuth();
+  const { user, loading: authLoading, login, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<'register' | 'login'>('register');
   const [myVendor, setMyVendor] = useState<any>(null);
   const [loadingVendor, setLoadingVendor] = useState(false);
@@ -243,6 +243,22 @@ export default function SellerOnboardingPage() {
               <ArrowRight className="w-4 h-4" />
             </a>
           </div>
+
+          <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <span>Theo chuẩn sàn Shopee, mỗi Gmail chỉ quản lý 1 gian hàng. Muốn mở thêm shop mới?</span>
+            <button
+              type="button"
+              onClick={async () => {
+                setCreatedVendor(null);
+                setMyVendor(null);
+                await logout();
+                setActiveTab('register');
+              }}
+              className="font-bold text-[#ff7f5c] hover:underline cursor-pointer"
+            >
+              Đăng xuất để dùng Gmail khác →
+            </button>
+          </div>
         </div>
       ) : (
         <div className="bg-white rounded-3xl border border-gray-200 p-6 sm:p-8 shadow-sm space-y-5">
@@ -359,8 +375,21 @@ export default function SellerOnboardingPage() {
               )}
 
               {error && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold">
-                  ⚠️ {error}
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                  <span>⚠️ {error}</span>
+                  {!user && error.includes('đăng nhập') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginEmail(form.owner_email);
+                        setError('');
+                        setActiveTab('login');
+                      }}
+                      className="font-extrabold text-[#ff7f5c] hover:underline cursor-pointer"
+                    >
+                      Chuyển sang Đăng nhập →
+                    </button>
+                  )}
                 </div>
               )}
 
