@@ -71,13 +71,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const items: OrderEmailItem[] = [];
+  const items: (OrderEmailItem & { vendor_id?: string; vendor_name?: string })[] = [];
   for (const item of rawItems) {
     if (!item || typeof item !== 'object') continue;
     const rec = item as Record<string, unknown>;
     const itemName = typeof rec.name === 'string' ? rec.name.trim() : '';
     const quantity = Number(rec.quantity);
     const price = Number(rec.price);
+    const vendorId = typeof rec.vendor_id === 'string' && rec.vendor_id ? rec.vendor_id : 'vendor_meocung_official';
+    const vendorName = typeof rec.vendor === 'string' && rec.vendor ? rec.vendor : 'Mèo Cưng Official Mall';
     if (
       !itemName ||
       !Number.isInteger(quantity) ||
@@ -90,7 +92,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    items.push({ name: itemName, quantity, price });
+    items.push({ name: itemName, quantity, price, vendor_id: vendorId, vendor_name: vendorName });
   }
 
   if (items.length === 0) {
@@ -107,10 +109,22 @@ export async function POST(request: Request) {
 
   const orderCode = `MC${Date.now().toString().slice(-6)}`;
 
-  // Lưu đơn hàng trực tiếp vào Neon PostgreSQL
+  // Nhóm sản phẩm theo từng Gian hàng (Marketplace Order Splitting)
+  const vendorGroups = new Map<string, { vendorName: string; items: typeof items }>();
+  for (const it of items) {
+    const vid = it.vendor_id || 'vendor_meocung_official';
+    const vname = it.vendor_name || 'Mèo Cưng Official Mall';
+    if (!vendorGroups.has(vid)) vendorGroups.set(vid, { vendorName: vname, items: [] });
+    vendorGroups.get(vid)!.items.push(it);
+  }
+  const singleVendorEntry = vendorGroups.size === 1 ? Array.from(vendorGroups.entries())[0] : null;
+
+  // Lưu đơn hàng chính vào Neon PostgreSQL
   const savedOrder = await createNeonOrder({
     orderCode,
     userId: sessionUser.id,
+    vendorId: singleVendorEntry ? singleVendorEntry[0] : null,
+    vendorName: singleVendorEntry ? singleVendorEntry[1].vendorName : `Đơn gộp ${vendorGroups.size} gian hàng`,
     name,
     email,
     phone,
@@ -121,6 +135,30 @@ export async function POST(request: Request) {
     shippingFee,
     grandTotal,
   });
+
+  // Nếu giỏ hàng có nhiều Gian hàng khác nhau -> Tự động tách thành các đơn con cho từng Seller
+  if (vendorGroups.size > 1) {
+    let idx = 1;
+    for (const [vid, grp] of vendorGroups.entries()) {
+      const subTotal = grp.items.reduce((s, x) => s + x.price * x.quantity, 0);
+      await createNeonOrder({
+        orderCode: `${orderCode}-S${idx++}`,
+        userId: sessionUser.id,
+        vendorId: vid,
+        vendorName: grp.vendorName,
+        parentOrderId: savedOrder.id,
+        name,
+        email,
+        phone,
+        address,
+        note: note ? `${note} (Tách từ #${orderCode})` : `Tách từ đơn #${orderCode}`,
+        items: grp.items,
+        subtotal: subTotal,
+        shippingFee: 0,
+        grandTotal: subTotal,
+      }).catch(() => {});
+    }
+  }
 
   // Lưu lại địa chỉ giao hàng vào tài khoản khách hàng trên Neon
   await saveNeonUserAddress({

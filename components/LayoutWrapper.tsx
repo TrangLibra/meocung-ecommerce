@@ -55,10 +55,19 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
   return (
     <>
-      {/* Top Notice */}
-      <div className="bg-[#fff2ee] border-b border-[#ffd9ce] text-xs py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2" style={{ color: siteCfg.primary_color || '#ff6b42' }}>
-        <Sparkles className="w-3.5 h-3.5" />
-        <span>{siteCfg.top_notice}</span>
+      {/* Top Notice + Seller Quick Link */}
+      <div className="bg-[#fff2ee] border-b border-[#ffd9ce] text-xs py-1.5 px-4 font-medium" style={{ color: siteCfg.primary_color || '#ff6b42' }}>
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 truncate">
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{siteCfg.top_notice}</span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0 text-[11px] font-semibold">
+            <Link href="/kenh-nguoi-ban" className="hover:underline flex items-center gap-1">
+              <span>🏪 Kênh Người Bán</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
       {/* Header */}

@@ -13,6 +13,7 @@ interface HomePageClientProps {
   posts: any[];
   products: Product[];
   liveBanners: any[];
+  vendors?: any[];
 }
 
 export default function HomePageClient({
@@ -21,6 +22,7 @@ export default function HomePageClient({
   posts,
   products,
   liveBanners,
+  vendors = [],
 }: HomePageClientProps) {
   const [homeCfg, setHomeCfg] = useState<any>(initialHomeCfg || {});
   const [hotline, setHotline] = useState<string>(initialBanner?.hotline || '0382 542 737');
@@ -400,6 +402,49 @@ export default function HomePageClient({
   return (
     <div className="space-y-12 rounded-3xl p-1" style={pageStyle}>
       {sections.map((sec: any, idx: number) => renderSection(sec, idx))}
+
+      {vendors.length > 0 && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-xs font-bold mb-1 border border-orange-200">
+                🏪 Sàn Marketplace Mèo Cưng
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black">Gian Hàng Đối Tác Nổi Bật</h2>
+              <p className="text-xs sm:text-sm opacity-70 mt-0.5">
+                Các cửa hàng thú cưng chính hãng đang mở bán trực tiếp trên sàn Mèo Cưng
+              </p>
+            </div>
+            <Link href="/shop" className="inline-flex items-center gap-1 text-sm font-bold transition group" style={{ color: accent }}>
+              <span>Xem tất cả Gian hàng</span>
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {vendors.slice(0, 8).map((v: any) => (
+              <Link
+                key={v.id}
+                href={`/shop/${v.handle}`}
+                className="group p-4 rounded-2xl border border-gray-200 bg-white hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center gap-3.5"
+              >
+                <img
+                  src={v.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
+                  alt={v.name}
+                  className="w-14 h-14 rounded-2xl object-cover border border-gray-100 shadow-sm shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold text-gray-900 text-sm truncate group-hover:text-[#ff7f5c] transition">{v.name}</h3>
+                  <p className="text-[11px] text-gray-500 truncate mt-0.5">{v.address || 'Chính hãng'}</p>
+                  <span className="inline-block text-[10px] font-bold mt-1" style={{ color: accent }}>
+                    {v.product_count || 0} sản phẩm →
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

@@ -39,6 +39,17 @@ const FULL_PERMISSIONS = {
 
 function verifyPassword(password: string, salt: string, expectedHash: string): boolean {
   if (!salt || !expectedHash) return false;
+  if (expectedHash.length === 128) {
+    try {
+      const derivedBuf = crypto.scryptSync(password, salt, 64);
+      const expectedBuf = Buffer.from(expectedHash, 'hex');
+      if (derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
   const derived = crypto.pbkdf2Sync(password, salt, 25000, 512, 'sha256').toString('hex');
   return derived === expectedHash;
 }
@@ -51,16 +62,44 @@ export async function POST(request: NextRequest) {
   try {
     await ensureProfileCols();
     const body = await request.json();
-    const email = String(body.email || '').trim().toLowerCase();
+    const ssoToken = String(body.sso_token || '').trim();
+    let email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
+    let isSsoVerified = false;
 
-    if (!email || !password) {
+    if (ssoToken) {
+      const [payloadB64, sig] = ssoToken.split('.');
+      if (!payloadB64 || !sig) {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+      }
+      const secret =
+        process.env.AUTH_SECRET ||
+        process.env.PAYLOAD_SECRET ||
+        'meocung_auth_secret_key_2026_super_secure';
+      const expectedSig = crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
+      if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+      }
+      try {
+        const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+        if (!parsed?.email || !parsed?.exp || Date.now() > Number(parsed.exp)) {
+          return NextResponse.json({ error: 'Phiên đăng nhập nhanh đã hết hạn' }, { status: 401, headers: corsHeaders });
+        }
+        email = String(parsed.email).trim().toLowerCase();
+        isSsoVerified = true;
+      } catch {
+        return NextResponse.json({ error: 'Token đăng nhập nhanh bị lỗi' }, { status: 401, headers: corsHeaders });
+      }
+    }
+
+    if (!email || (!isSsoVerified && !password)) {
       return NextResponse.json({ error: 'Vui lòng nhập Email và Mật khẩu' }, { status: 400, headers: corsHeaders });
     }
 
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS vendor_id TEXT NULL;`);
     const res = await pool.query(
-      `SELECT id, email, role, hash, salt, lock_until, full_name, phone, avatar_url, job_title FROM users WHERE LOWER(email) = $1 AND deleted_at IS NULL LIMIT 1`,
+      `SELECT id, email, role, vendor_id, hash, salt, lock_until, full_name, phone, avatar_url, job_title FROM users WHERE LOWER(email) = $1 AND deleted_at IS NULL LIMIT 1`,
       [email]
     );
 
@@ -77,12 +116,43 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa' }, { status: 403, headers: corsHeaders });
     }
 
-    if (!verifyPassword(password, user.salt, user.hash)) {
+    if (!isSsoVerified && !verifyPassword(password, user.salt, user.hash)) {
       return NextResponse.json({ error: 'Email hoặc mật khẩu không đúng' }, { status: 401, headers: corsHeaders });
     }
 
     let roleName = user.role === 'admin' ? 'Quản trị viên (Super Admin)' : user.role;
     let permissions = user.role === 'admin' ? FULL_PERMISSIONS : null;
+    let vendor: any = null;
+
+    if (user.role === 'vendor_admin') {
+      roleName = 'Chủ Gian Hàng (Seller)';
+      permissions = {
+        products: { view: true, create: true, edit: true, delete: true },
+        inventory: { view: true, create: true, edit: true, delete: false },
+        orders: { view: true, create: true, edit: true, delete: false },
+        customers: { view: false, create: false, edit: false, delete: false },
+        posts: { view: false, create: false, edit: false, delete: false },
+        theme: { view: false, create: false, edit: false, delete: false },
+        staff: { view: false, create: false, edit: false, delete: false },
+        settings: { view: false, create: false, edit: false, delete: false },
+      };
+      try {
+        const vRes = await pool.query(
+          `SELECT * FROM marketplace_vendors WHERE deleted_at IS NULL AND (id = $1 OR LOWER(owner_email) = $2) LIMIT 1`,
+          [user.vendor_id || '', email]
+        );
+        vendor = vRes.rows[0] || null;
+        if (!vendor) {
+          return NextResponse.json({ error: 'Không tìm thấy gian hàng liên kết với tài khoản Seller này.' }, { status: 403, headers: corsHeaders });
+        }
+        if (vendor.status === 'pending') {
+          return NextResponse.json({ error: 'Gian hàng của bạn đang chờ Super Admin phê duyệt.' }, { status: 403, headers: corsHeaders });
+        }
+        if (vendor.status === 'suspended') {
+          return NextResponse.json({ error: 'Gian hàng của bạn hiện đang bị tạm khóa.' }, { status: 403, headers: corsHeaders });
+        }
+      } catch (_) {}
+    }
 
     try {
       const roleRes = await pool.query(
@@ -103,6 +173,8 @@ export async function POST(request: NextRequest) {
           email: user.email,
           role: user.role,
           role_name: roleName,
+          vendor_id: vendor?.id || user.vendor_id || null,
+          vendor,
           full_name: user.full_name || '',
           phone: user.phone || '',
           avatar_url: user.avatar_url || '',
