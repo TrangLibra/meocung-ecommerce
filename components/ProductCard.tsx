@@ -33,9 +33,12 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] text-gray-400">
-            <span className="inline-flex items-center gap-1 font-medium text-slate-500">
-              🏪 {product.vendorName || 'Mèo Cưng Mall'}
-            </span>
+            <Link
+              href={(product as any).vendor_id ? `/shop/${(product as any).vendor_id}` : '/shop'}
+              className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-[#ff7f5c] transition truncate max-w-[70%]"
+            >
+              🏪 {product.vendorName || (product as any).vendor || 'Mèo Cưng Mall'}
+            </Link>
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="w-3 h-3 fill-amber-500" />
               <span>{product.rating}</span>

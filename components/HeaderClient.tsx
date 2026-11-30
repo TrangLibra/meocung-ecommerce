@@ -389,6 +389,14 @@ export default function HeaderClient() {
                 <span>{nav.label}</span>
               </Link>
             ))}
+            {!(siteCfg.navbar_links || []).some((n: any) => n.href === '/shop') && (
+              <Link
+                href="/shop"
+                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0"
+              >
+                <span>🏬 Gian Hàng</span>
+              </Link>
+            )}
           </div>
 
           <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-white/90">

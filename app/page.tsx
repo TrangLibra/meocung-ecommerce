@@ -31,13 +31,30 @@ async function getLiveBanners() {
   }
 }
 
+async function getApprovedVendors() {
+  try {
+    const res = await homePool.query(`
+      SELECT v.id, v.name, v.handle, v.logo, v.banner, v.description, v.address,
+        (SELECT COUNT(*)::int FROM product p WHERE p.deleted_at IS NULL AND (p.metadata->>'vendor_id' = v.id OR LOWER(COALESCE(p.metadata->>'vendor','')) = LOWER(v.name))) AS product_count
+      FROM marketplace_vendors v
+      WHERE v.deleted_at IS NULL AND v.status = 'approved'
+      ORDER BY v.created_at ASC
+      LIMIT 12
+    `);
+    return res.rows || [];
+  } catch (_) {
+    return [];
+  }
+}
+
 export default async function HomePage() {
-  const [banners, posts, products, homeCfg, liveBanners] = await Promise.all([
+  const [banners, posts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
     getPayloadBanners(),
     getPayloadPosts(6),
     getMedusaProducts(50),
     getHomeHeroConfig(),
     getLiveBanners(),
+    getApprovedVendors(),
   ]);
 
   const initialBanner = {
@@ -59,6 +76,7 @@ export default async function HomePage() {
       posts={posts}
       products={products}
       liveBanners={liveBanners}
+      vendors={approvedVendors}
     />
   );
 }
