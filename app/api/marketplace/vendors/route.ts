@@ -115,10 +115,41 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const name = String(body.name || '').trim();
     const ownerEmail = String(body.owner_email || body.email || '').trim().toLowerCase();
+    const phone = String(body.phone || '').trim().replace(/\s+/g, '');
     const password = String(body.password || '');
 
     if (!name || !ownerEmail) {
       return NextResponse.json({ error: 'Vui lòng nhập Tên gian hàng và Email chủ shop' }, { status: 400, headers: corsHeaders });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(ownerEmail)) {
+      return NextResponse.json({ error: 'Định dạng Email không hợp lệ (VD: ten@gmail.com)' }, { status: 400, headers: corsHeaders });
+    }
+
+    const phoneRegex = /^(0|\+84)[35789][0-9]{8}$/;
+    if (!phone || !phoneRegex.test(phone)) {
+      return NextResponse.json({ error: 'Số điện thoại không hợp lệ (phải là SĐT Việt Nam 10 số, VD: 0901234567)' }, { status: 400, headers: corsHeaders });
+    }
+
+    if (password.length < 6 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+      return NextResponse.json({ error: 'Mật khẩu phải từ 6 ký tự trở lên, gồm cả chữ và số' }, { status: 400, headers: corsHeaders });
+    }
+
+    const dupVendor = await pool.query(
+      `SELECT id, name FROM marketplace_vendors WHERE deleted_at IS NULL AND LOWER(owner_email) = $1 LIMIT 1`,
+      [ownerEmail]
+    );
+    if (dupVendor.rows.length > 0) {
+      return NextResponse.json({ error: `Email ${ownerEmail} đã đăng ký gian hàng "${dupVendor.rows[0].name}" rồi!` }, { status: 409, headers: corsHeaders });
+    }
+
+    const dupUser = await pool.query(
+      `SELECT id, role FROM users WHERE deleted_at IS NULL AND LOWER(email) = $1 LIMIT 1`,
+      [ownerEmail]
+    );
+    if (dupUser.rows.length > 0) {
+      return NextResponse.json({ error: `Email ${ownerEmail} đã tồn tại trong hệ thống tài khoản!` }, { status: 409, headers: corsHeaders });
     }
 
     const id = `vendor_${Date.now()}`;
@@ -139,7 +170,7 @@ export async function POST(request: NextRequest) {
         body.logo || '',
         body.banner || '',
         body.description || '',
-        body.phone || '',
+        phone,
         body.email || ownerEmail,
         body.address || '',
         ownerEmail,

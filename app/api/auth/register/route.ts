@@ -29,6 +29,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const cleanPhone = phone.replace(/\s+/g, '');
+    if (cleanPhone && !/^(0|\+84)[35789][0-9]{8}$/.test(cleanPhone)) {
+      return NextResponse.json(
+        { error: 'Số điện thoại không hợp lệ (gồm 10 chữ số Việt Nam, VD: 0901234567).' },
+        { status: 400 }
+      );
+    }
+
     if (!password || password.length < 6) {
       return NextResponse.json(
         { error: 'Mật khẩu phải có ít nhất 6 ký tự.' },

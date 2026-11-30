@@ -9,6 +9,7 @@ export default function SellerOnboardingPage() {
     name: '',
     owner_email: '',
     password: '',
+    confirm_password: '',
     phone: '',
     address: '',
     description: '',
@@ -17,15 +18,36 @@ export default function SellerOnboardingPage() {
   const [error, setError] = useState('');
   const [createdVendor, setCreatedVendor] = useState<any>(null);
 
+  const portalUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
+      ? 'https://meocung-medusa-git-dev-trang-tranglibras-projects.vercel.app'
+      : 'https://meocung-medusa-tranglibras-projects.vercel.app';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setError('');
+    const emailClean = form.owner_email.trim().toLowerCase();
+    const phoneClean = form.phone.trim().replace(/\s+/g, '');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailClean)) {
+      return setError('Email không hợp lệ (VD: shop@gmail.com).');
+    }
+    if (!/^(0|\+84)[35789][0-9]{8}$/.test(phoneClean)) {
+      return setError('Số điện thoại phải là SĐT Việt Nam 10 chữ số hợp lệ (VD: 0901234567).');
+    }
+    if (form.password.length < 6 || !/[a-zA-Z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+      return setError('Mật khẩu phải từ 6 ký tự trở lên, bao gồm cả chữ và số.');
+    }
+    if (form.password !== form.confirm_password) {
+      return setError('Mật khẩu xác nhận không khớp!');
+    }
+
+    setSubmitting(true);
     try {
       const res = await fetch('/api/marketplace/vendors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, owner_email: emailClean, phone: phoneClean }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.vendor) {
@@ -52,6 +74,17 @@ export default function SellerOnboardingPage() {
         <p className="text-sm sm:text-base opacity-90 max-w-2xl">
           Tiếp cận hàng nghìn khách hàng nuôi mèo mỗi ngày, quản lý sản phẩm & đơn hàng tách biệt ngay trên Kênh Người Bán (MedusaJS Multi-Vendor).
         </p>
+        <div className="pt-2">
+          <a
+            href={portalUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#ff7f5c] font-extrabold text-xs shadow-md hover:bg-orange-50 transition"
+          >
+            <span>🔐 Đã có Shop? Đăng nhập Seller Portal</span>
+            <ArrowRight className="w-4 h-4" />
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -123,8 +156,12 @@ export default function SellerOnboardingPage() {
               <input type="email" required value={form.owner_email} onChange={(e) => setForm({ ...form, owner_email: e.target.value })} placeholder="shop@gmail.com" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff7f5c]" />
             </div>
             <div>
-              <label className="block font-bold text-gray-700 mb-1">Mật khẩu quản trị Shop *</label>
-              <input type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Tối thiểu 6 ký tự" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff7f5c]" />
+              <label className="block font-bold text-gray-700 mb-1">Mật khẩu quản trị Shop * (chữ + số, &ge; 6 ký tự)</label>
+              <input type="password" required minLength={6} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="VD: Shop@123" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff7f5c]" />
+            </div>
+            <div>
+              <label className="block font-bold text-gray-700 mb-1">Xác nhận mật khẩu *</label>
+              <input type="password" required minLength={6} value={form.confirm_password} onChange={(e) => setForm({ ...form, confirm_password: e.target.value })} placeholder="Nhập lại mật khẩu" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff7f5c]" />
             </div>
           </div>
           <div className="text-xs">
