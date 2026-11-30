@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Pool } from 'pg';
 import crypto from 'crypto';
+import { getSessionUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -112,9 +113,16 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await ensureMarketplaceVendorsTable();
+    const sessionUser = getSessionUser();
     const body = await request.json();
     const name = String(body.name || '').trim();
-    const ownerEmail = String(body.owner_email || body.email || '').trim().toLowerCase();
+    const useCurrentAccount = Boolean(sessionUser && (body.use_current_account || !body.owner_email));
+    const ownerEmail = (useCurrentAccount && sessionUser
+      ? sessionUser.email
+      : String(body.owner_email || body.email || '')
+    )
+      .trim()
+      .toLowerCase();
     const phone = String(body.phone || '').trim().replace(/\s+/g, '');
     const password = String(body.password || '');
 
@@ -132,7 +140,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Số điện thoại không hợp lệ (phải là SĐT Việt Nam 10 số, VD: 0901234567)' }, { status: 400, headers: corsHeaders });
     }
 
-    if (password.length < 6 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) {
+    const isSameLoggedInUser = Boolean(sessionUser && sessionUser.email.trim().toLowerCase() === ownerEmail);
+
+    if (!isSameLoggedInUser && (password.length < 6 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password))) {
       return NextResponse.json({ error: 'Mật khẩu phải từ 6 ký tự trở lên, gồm cả chữ và số' }, { status: 400, headers: corsHeaders });
     }
 
@@ -144,12 +154,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Email ${ownerEmail} đã đăng ký gian hàng "${dupVendor.rows[0].name}" rồi!` }, { status: 409, headers: corsHeaders });
     }
 
-    const dupUser = await pool.query(
-      `SELECT id, role FROM users WHERE deleted_at IS NULL AND LOWER(email) = $1 LIMIT 1`,
-      [ownerEmail]
-    );
-    if (dupUser.rows.length > 0) {
-      return NextResponse.json({ error: `Email ${ownerEmail} đã tồn tại trong hệ thống tài khoản!` }, { status: 409, headers: corsHeaders });
+    if (!isSameLoggedInUser) {
+      const dupUser = await pool.query(
+        `SELECT id, role FROM users WHERE deleted_at IS NULL AND LOWER(email) = $1 LIMIT 1`,
+        [ownerEmail]
+      );
+      if (dupUser.rows.length > 0) {
+        return NextResponse.json(
+          { error: `Email ${ownerEmail} đã có tài khoản Mèo Cưng! Vui lòng đăng nhập bằng tài khoản này rồi mở Shop.` },
+          { status: 409, headers: corsHeaders }
+        );
+      }
     }
 
     const id = `vendor_${Date.now()}`;
@@ -179,7 +194,17 @@ export async function POST(request: NextRequest) {
       ]
     );
 
-    if (password.length >= 6) {
+    if (isSameLoggedInUser) {
+      await pool.query(
+        `UPDATE users
+         SET role = CASE WHEN role = 'admin' THEN 'admin' ELSE 'vendor_admin' END,
+             vendor_id = $2,
+             phone = COALESCE(NULLIF(phone, ''), $3),
+             updated_at = NOW()
+         WHERE LOWER(email) = $1 AND deleted_at IS NULL`,
+        [ownerEmail, id, phone]
+      );
+    } else if (password.length >= 6) {
       const salt = crypto.randomBytes(32).toString('hex');
       const hash = crypto.pbkdf2Sync(password, salt, 25000, 512, 'sha256').toString('hex');
       const userCheck = await pool.query(`SELECT id FROM users WHERE LOWER(email) = $1 LIMIT 1`, [ownerEmail]);

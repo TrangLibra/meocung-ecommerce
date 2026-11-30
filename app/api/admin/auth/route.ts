@@ -39,6 +39,17 @@ const FULL_PERMISSIONS = {
 
 function verifyPassword(password: string, salt: string, expectedHash: string): boolean {
   if (!salt || !expectedHash) return false;
+  if (expectedHash.length === 128) {
+    try {
+      const derivedBuf = crypto.scryptSync(password, salt, 64);
+      const expectedBuf = Buffer.from(expectedHash, 'hex');
+      if (derivedBuf.length === expectedBuf.length && crypto.timingSafeEqual(derivedBuf, expectedBuf)) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
   const derived = crypto.pbkdf2Sync(password, salt, 25000, 512, 'sha256').toString('hex');
   return derived === expectedHash;
 }
