@@ -16,6 +16,7 @@ export interface NeonProduct {
   actual_weight?: string;
   inventory: number;
   vendor: string;
+  vendor_id?: string;
   status: string;
   publish_date: string | null;
   expiry_date: string | null;
@@ -85,6 +86,7 @@ function mapProductRow(r: any): NeonProduct {
     actual_weight: String(meta.actual_weight || ''),
     inventory: Number(meta.inventory ?? 50),
     vendor: String(meta.vendor || 'Mèo Cưng Official'),
+    vendor_id: String(meta.vendor_id || ''),
     status: String(r.status || 'published'),
     publish_date: meta.publish_date ? String(meta.publish_date) : null,
     expiry_date: meta.expiry_date ? String(meta.expiry_date) : null,

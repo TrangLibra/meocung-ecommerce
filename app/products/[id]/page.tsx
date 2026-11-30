@@ -7,7 +7,7 @@ import { useCart } from '@/context/CartContext';
 import { getProductDiscount, useActiveVouchers } from '@/lib/useActiveVouchers';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
-import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, Phone, Check, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, Phone, Check, ArrowRight, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -45,6 +45,8 @@ function mapNeonToProduct(found: any): Product {
     sold: 25,
     inStock: (Number(found.inventory) || 0) > 0,
     tag: found.sku || undefined,
+    vendorName: String(found.vendor || 'Mèo Cưng Official'),
+    ...(found.vendor_id ? { vendor_id: String(found.vendor_id) } : {}),
     specs: [
       `Mã SKU: ${found.sku || found.id}`,
       `Quy cách / Size: ${found.weight || 'Tiêu chuẩn'}`,
@@ -81,7 +83,35 @@ export default function ProductDetailPage() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [shopInfo, setShopInfo] = useState<{ id: string; name: string; handle?: string; logo?: string; address?: string } | null>(null);
   const featuredScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!product) return;
+    const vId = String((product as any).vendor_id || '').trim();
+    const vName = String(product.vendorName || (product as any).vendor || '').trim().toLowerCase();
+    fetch('/api/marketplace/vendors', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const list = Array.isArray(data?.vendors) ? data.vendors : Array.isArray(data) ? data : [];
+        const matched =
+          list.find((v: any) => vId && (v.id === vId || v.handle === vId)) ||
+          list.find((v: any) => vName && String(v.name || '').trim().toLowerCase() === vName) ||
+          null;
+        if (matched) {
+          setShopInfo({
+            id: matched.id,
+            name: matched.name,
+            handle: matched.handle,
+            logo: matched.logo,
+            address: matched.address,
+          });
+        } else {
+          setShopInfo(null);
+        }
+      })
+      .catch(() => {});
+  }, [product]);
 
   useEffect(() => {
     fetch('/api/reviews', { cache: 'no-store' })
@@ -400,6 +430,50 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      {/* Compact Shop Info Bar */}
+      {(() => {
+        const shopName = shopInfo?.name || product.vendorName || (product as any).vendor || 'Mèo Cưng Official';
+        const shopHref = shopInfo?.handle
+          ? `/shop/${shopInfo.handle}`
+          : shopInfo?.id
+          ? `/shop/${shopInfo.id}`
+          : (product as any).vendor_id
+          ? `/shop/${(product as any).vendor_id}`
+          : '/shop';
+        const shopLogo = shopInfo?.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200';
+        return (
+          <div className="bg-white px-5 py-4 sm:px-7 sm:py-5 rounded-3xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <img
+                src={shopLogo}
+                alt={shopName}
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border border-orange-100 shadow-sm shrink-0 bg-orange-50"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="font-black text-gray-900 text-sm sm:text-base truncate">{shopName}</h2>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-[10px] font-bold border border-orange-200 shrink-0">
+                    <Store className="w-3 h-3" />
+                    <span>Gian hàng chính hãng</span>
+                  </span>
+                </div>
+                <p className="text-xs text-gray-500 truncate mt-0.5">
+                  {shopInfo?.address || 'Cung cấp sản phẩm chăm sóc mèo chính hãng trên Mèo Cưng'}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href={shopHref}
+              className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full border border-[#ff7f5c] text-[#ff7f5c] hover:bg-[#ff7f5c] hover:text-white font-bold text-xs sm:text-sm transition shrink-0"
+            >
+              <Store className="w-4 h-4" />
+              <span>Xem gian hàng</span>
+            </Link>
+          </div>
+        );
+      })()}
 
       {/* Mô Tả Chi Tiết Sản Phẩm */}
       <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-4">

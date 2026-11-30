@@ -317,7 +317,7 @@ export default function HeaderClient() {
                     </Link>
                     <Link
                       href="/profile"
-                      onClick={() => setUserMenuOpen(false)}
+                      onClick={() => setMenuOpen(false)}
                       className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] font-semibold transition-colors"
                     >
                       <User className="w-4 h-4" />
@@ -376,27 +376,21 @@ export default function HeaderClient() {
       <div className="text-white shadow-inner" style={{ backgroundColor: siteCfg.primary_color || '#ff7f5c' }}>
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between text-sm font-semibold">
           <div className="flex items-center overflow-x-auto scrollbar-none py-1">
-            {(siteCfg.navbar_links || []).map((nav: any, idx: number) => (
-              <Link
-                key={`${nav.href}-${idx}`}
-                href={nav.href || '/'}
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0 ${
-                  idx === 0 ? 'font-bold' : ''
-                } ${nav.href === '/tin-tuc' ? 'text-yellow-200' : ''}`}
-              >
-                {idx === 0 && <Menu className="w-4 h-4" />}
-                {nav.href === '/tin-tuc' && <Sparkles className="w-3.5 h-3.5" />}
-                <span>{nav.label}</span>
-              </Link>
-            ))}
-            {!(siteCfg.navbar_links || []).some((n: any) => n.href === '/shop') && (
-              <Link
-                href="/shop"
-                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0"
-              >
-                <span>🏬 Gian Hàng</span>
-              </Link>
-            )}
+            {(siteCfg.navbar_links || [])
+              .filter((nav: any) => nav.href !== '/shop')
+              .map((nav: any, idx: number) => (
+                <Link
+                  key={`${nav.href}-${idx}`}
+                  href={nav.href || '/'}
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0 ${
+                    idx === 0 ? 'font-bold' : ''
+                  } ${nav.href === '/tin-tuc' ? 'text-yellow-200' : ''}`}
+                >
+                  {idx === 0 && <Menu className="w-4 h-4" />}
+                  {nav.href === '/tin-tuc' && <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{nav.label}</span>
+                </Link>
+              ))}
           </div>
 
           <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-white/90">
