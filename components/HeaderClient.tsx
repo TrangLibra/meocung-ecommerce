@@ -17,6 +17,7 @@ import {
   User,
   LogOut,
   LogIn,
+  Store,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
@@ -256,25 +257,8 @@ export default function HeaderClient() {
           )}
         </div>
 
-        {/* Actions: Seller Portal, Admin Edit, Hotline & Cart with real count */}
+        {/* Actions: Hotline, Cart & Auth */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <Link
-            href="/kenh-nguoi-ban"
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 text-[#ff7f5c] hover:bg-orange-100 text-xs font-bold border border-orange-200 transition"
-          >
-            <span>🏪 Kênh Người Bán</span>
-          </Link>
-
-          <a
-            href="https://meocung-payload.vercel.app/admin"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 text-white hover:bg-black text-xs font-bold transition shadow-xs"
-            title="Mở trang quản trị chính thức PayloadCMS (Cần đăng nhập)"
-          >
-            <span>⚙️ Quản Trị CMS</span>
-          </a>
-
           <a
             href={`tel:${(siteCfg.hotline || '0382542737').replace(/\s+/g, '')}`}
             className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200"
@@ -338,6 +322,14 @@ export default function HeaderClient() {
                     >
                       <Package className="w-4 h-4" />
                       <span>Trạng thái đơn hàng</span>
+                    </Link>
+                    <Link
+                      href="/kenh-nguoi-ban"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition border-t border-gray-100 mt-1 pt-2.5"
+                    >
+                      <Store className="w-4 h-4" />
+                      <span>Kênh Người Bán / Mở Shop</span>
                     </Link>
                     <button
                       type="button"
