@@ -31,7 +31,34 @@ export default function HeaderClient() {
   const [searching, setSearching] = useState(false);
   const [searchMeta, setSearchMeta] = useState<{ source: string; ms: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [approvedVendor, setApprovedVendor] = useState<any>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user?.email) {
+      setApprovedVendor(null);
+      return;
+    }
+    let active = true;
+    fetch(`/api/marketplace/vendors?owner_email=${encodeURIComponent(user.email)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.vendor?.status === 'approved') {
+          setApprovedVendor(data.vendor);
+        } else if (active) {
+          setApprovedVendor(null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.email]);
+
+  const medusaLoginUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('atoan')
+      ? 'https://meocung-medusa-atoan.vercel.app'
+      : 'https://meocung-medusa-sigma.vercel.app';
   const searchRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -331,14 +358,27 @@ export default function HeaderClient() {
                       <Package className="w-4 h-4" />
                       <span>Trạng thái đơn hàng</span>
                     </Link>
-                    <Link
-                      href="/kenh-nguoi-ban"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition border-t border-gray-100 mt-1 pt-2.5"
-                    >
-                      <Store className="w-4 h-4" />
-                      <span>Kênh Người Bán / Mở Shop</span>
-                    </Link>
+                    {approvedVendor ? (
+                      <a
+                        href={medusaLoginUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#ff7f5c] hover:bg-orange-50 transition border-t border-gray-100 mt-1 pt-2.5"
+                      >
+                        <Store className="w-4 h-4" />
+                        <span>Kênh Người Bán (Đăng nhập Shop)</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href="/kenh-nguoi-ban"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition border-t border-gray-100 mt-1 pt-2.5"
+                      >
+                        <Store className="w-4 h-4" />
+                        <span>Kênh Người Bán / Mở Shop</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={handleLogout}
