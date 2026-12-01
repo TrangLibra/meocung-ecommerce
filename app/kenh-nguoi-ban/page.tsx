@@ -253,21 +253,31 @@ export default function SellerOnboardingPage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href={`/shop/${activeVendor.handle}`}
-              className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold"
-            >
-              🏬 Xem Trang Gian Hàng
-            </Link>
-            <button
-              type="button"
-              onClick={openSellerPortal}
-              disabled={openingPortal}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
-            >
-              <span>{openingPortal ? '⏳ Đang đăng nhập bảng quản trị...' : '🚀 Vào Bảng Quản Trị Seller'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {activeVendor.status === 'approved' ? (
+              <>
+                <Link
+                  href={`/shop/${activeVendor.handle}`}
+                  className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold"
+                >
+                  🏬 Xem Trang Gian Hàng
+                </Link>
+                <button
+                  type="button"
+                  onClick={openSellerPortal}
+                  disabled={openingPortal}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
+                >
+                  <span>{openingPortal ? '⏳ Đang đăng nhập bảng quản trị...' : '🚀 Vào Bảng Quản Trị Seller'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <div className="px-5 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold max-w-md">
+                {activeVendor.status === 'suspended'
+                  ? '🚫 Gian hàng của bạn hiện đang bị tạm khóa. Vui lòng liên hệ Admin sàn để được hỗ trợ.'
+                  : '⏳ Hồ sơ mở gian hàng đang chờ Admin phê duyệt. Ngay sau khi Admin duyệt, nút "Vào Bảng Quản Trị Seller" sẽ tự động hiện tại đây!'}
+              </div>
+            )}
           </div>
 
           <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2">
