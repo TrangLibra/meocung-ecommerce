@@ -35,6 +35,8 @@ async function ensureReviewColumns(pool: Pool) {
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS vendor_name TEXT;
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS seller_reply TEXT;
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
+    ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS image_url TEXT;
+    ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS order_code TEXT;
   `).catch(() => {});
 }
 
@@ -42,15 +44,22 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const productId = (searchParams.get('product_id') || '').trim();
+    const productName = (searchParams.get('product_name') || '').trim();
     const vendorId = (searchParams.get('vendor_id') || '').trim();
     const pool = getPool();
     await ensureReviewColumns(pool);
 
     const conditions = ['COALESCE(is_approved, true) = true'];
     const params: any[] = [];
-    if (productId) {
+    if (productId && productName) {
+      params.push(productId, productName);
+      conditions.push(`(product_id = $${params.length - 1} OR LOWER(COALESCE(product_name, '')) = LOWER($${params.length}))`);
+    } else if (productId) {
       params.push(productId);
       conditions.push(`product_id = $${params.length}`);
+    } else if (productName) {
+      params.push(productName);
+      conditions.push(`LOWER(COALESCE(product_name, '')) = LOWER($${params.length})`);
     }
     if (vendorId) {
       params.push(vendorId);
@@ -58,7 +67,7 @@ export async function GET(request: Request) {
     }
 
     const { rows } = await pool.query(
-      `SELECT id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, seller_reply, replied_at, created_at
+      `SELECT id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, seller_reply, replied_at, image_url, order_code, created_at
        FROM public.reviews
        WHERE ${conditions.join(' AND ')}
        ORDER BY created_at DESC
@@ -77,6 +86,8 @@ export async function GET(request: Request) {
         vendor_name: r.vendor_name ? String(r.vendor_name) : '',
         seller_reply: r.seller_reply ? String(r.seller_reply) : '',
         replied_at: r.replied_at ? new Date(r.replied_at).toISOString() : '',
+        image_url: r.image_url ? String(r.image_url) : '',
+        order_code: r.order_code ? String(r.order_code) : '',
         created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
       })),
     }, { headers: CORS_HEADERS });
@@ -95,16 +106,18 @@ export async function POST(request: Request) {
     const product_name = String(body.product_name || '').trim();
     const vendor_id = String(body.vendor_id || '').trim();
     const vendor_name = String(body.vendor_name || '').trim();
+    const image_url = String(body.image_url || '').trim();
+    const order_code = String(body.order_code || '').trim();
     if (!comment) {
-      return NextResponse.json({ error: 'Vui lòng nhập nội dung đánh giá.' }, { status: 400 });
+      return NextResponse.json({ error: 'Vui lòng nhập nội dung đánh giá.' }, { status: 400, headers: CORS_HEADERS });
     }
     const pool = getPool();
     await ensureReviewColumns(pool);
     const { rows } = await pool.query(
-      `INSERT INTO public.reviews (reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, is_approved, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, true, now(), now())
-       RETURNING id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, created_at`,
-      [reviewer_name, rating, comment, product_id || null, product_name || null, vendor_id || null, vendor_name || null]
+      `INSERT INTO public.reviews (reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, image_url, order_code, is_approved, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, now(), now())
+       RETURNING id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, image_url, order_code, created_at`,
+      [reviewer_name, rating, comment, product_id || null, product_name || null, vendor_id || null, vendor_name || null, image_url || null, order_code || null]
     );
     const r = rows[0];
     return NextResponse.json(
@@ -118,6 +131,8 @@ export async function POST(request: Request) {
           product_name: r.product_name ? String(r.product_name) : '',
           vendor_id: r.vendor_id ? String(r.vendor_id) : '',
           vendor_name: r.vendor_name ? String(r.vendor_name) : '',
+          image_url: r.image_url ? String(r.image_url) : '',
+          order_code: r.order_code ? String(r.order_code) : '',
           created_at: new Date(r.created_at).toISOString(),
         },
       },

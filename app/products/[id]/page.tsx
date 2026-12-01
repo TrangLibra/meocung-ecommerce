@@ -115,13 +115,15 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!idStr) return;
-    fetch(`/api/reviews?product_id=${encodeURIComponent(idStr)}`, { cache: 'no-store' })
+    const params = new URLSearchParams({ product_id: idStr });
+    if (product?.name) params.set('product_name', product.name);
+    fetch(`/api/reviews?${params.toString()}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (Array.isArray(data?.reviews)) setReviewsList(data.reviews);
       })
       .catch(() => {});
-  }, [idStr]);
+  }, [idStr, product?.name]);
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -525,65 +527,30 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        {/* Form gửi đánh giá mới */}
-        <form onSubmit={handleSubmitReview} className="p-4 rounded-2xl bg-orange-50/40 border border-orange-100 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <input
-              type="text"
-              value={reviewName}
-              onChange={(e) => setReviewName(e.target.value)}
-              placeholder="Tên của bạn (VD: Minh Anh)"
-              className="flex-1 min-w-[180px] px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs text-gray-900 outline-none focus:border-[#ff7f5c]"
-            />
-            <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setReviewRating(star)}
-                  className="p-0.5 cursor-pointer"
-                >
-                  <Star
-                    className={`w-5 h-5 ${
-                      star <= reviewRating ? 'fill-amber-400 text-amber-400' : 'text-gray-300'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              required
-              value={reviewComment}
-              onChange={(e) => setReviewComment(e.target.value)}
-              placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."
-              className="flex-1 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs text-gray-900 outline-none focus:border-[#ff7f5c]"
-            />
-            <button
-              type="submit"
-              disabled={submittingReview}
-              className="px-4 py-2 rounded-xl bg-[#ff7f5c] hover:bg-[#f0643d] text-white font-bold text-xs shrink-0 disabled:opacity-60 cursor-pointer"
-            >
-              {submittingReview ? 'Đang gửi...' : 'Gửi đánh giá'}
-            </button>
-          </div>
-        </form>
+        {/* Thông báo chỉ khách đã mua mới được đánh giá */}
+        <div className="px-4 py-3 rounded-2xl bg-orange-50/60 border border-orange-100 text-xs text-gray-600 flex flex-wrap items-center justify-between gap-2">
+          <span>🛡️ Chỉ khách hàng đã mua và nhận hàng thành công mới có thể đánh giá sản phẩm này.</span>
+          <Link href="/orders" className="font-bold text-[#ff7f5c] hover:underline shrink-0">
+            Vào Đơn hàng của tôi →
+          </Link>
+        </div>
 
         {/* Danh sách đánh giá */}
         <div className="space-y-3">
           {reviewsList.length === 0 ? (
-            <p className="text-xs text-gray-400 text-center py-4">Chưa có đánh giá nào. Hãy là người đầu tiên đánh giá sản phẩm này!</p>
+            <p className="text-xs text-gray-400 text-center py-4">Chưa có đánh giá nào cho sản phẩm này.</p>
           ) : (
             reviewsList.map((rev) => (
               <div key={rev.id} className="p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <div className="w-7 h-7 rounded-full bg-orange-100 text-[#ff7f5c] font-black text-xs flex items-center justify-center">
                       {rev.reviewer_name.charAt(0).toUpperCase()}
                     </div>
                     <span className="text-xs font-bold text-gray-900">{rev.reviewer_name}</span>
+                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                      ✓ Đã mua hàng
+                    </span>
                     <div className="flex items-center">
                       {Array.from({ length: 5 }).map((_, i) => (
                         <Star
@@ -600,6 +567,15 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pl-9">{rev.comment}</p>
+                {(rev as any).image_url && (
+                  <div className="pl-9 pt-1">
+                    <img
+                      src={(rev as any).image_url}
+                      alt="Ảnh đánh giá thực tế"
+                      className="w-24 h-24 rounded-xl object-cover border border-gray-200 shadow-xs"
+                    />
+                  </div>
+                )}
                 {(rev as any).seller_reply && (
                   <div className="ml-9 mt-2 p-3 rounded-xl bg-orange-50/80 border border-orange-100 text-xs text-gray-700 space-y-0.5">
                     <span className="font-bold text-[#ff7f5c] block">🏬 Phản hồi từ Shop:</span>
