@@ -141,21 +141,29 @@ export async function POST(request: NextRequest) {
       attributes: Array.isArray(body.attributes) ? body.attributes : [],
     };
 
+    const status =
+      typeof body.status === 'string' && body.status.trim()
+        ? body.status.trim()
+        : metadata.vendor_id && metadata.vendor_id !== 'vendor_meocung_official'
+        ? 'pending'
+        : 'published';
+
     await pool.query(
       `INSERT INTO product (id, title, handle, thumbnail, description, metadata, status, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'published', NOW(), NOW())
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, NOW(), NOW())
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title,
          handle = EXCLUDED.handle,
          thumbnail = EXCLUDED.thumbnail,
          description = EXCLUDED.description,
          metadata = EXCLUDED.metadata,
+         status = EXCLUDED.status,
          updated_at = NOW()`,
-      [id, name, slug, image, description, JSON.stringify(metadata)]
+      [id, name, slug, image, description, JSON.stringify(metadata), status]
     );
 
     return NextResponse.json(
-      { success: true, product: { id, name, slug, image, description, ...metadata } },
+      { success: true, product: { id, name, slug, image, description, status, ...metadata } },
       { status: 201, headers: corsHeaders }
     );
   } catch (err: any) {
