@@ -53,6 +53,7 @@ async function getSellerProductsDirect(): Promise<Product[]> {
       SELECT id, title as name, handle as slug, thumbnail as image, description, metadata, created_at
       FROM product
       WHERE deleted_at IS NULL
+        AND COALESCE(status, 'published') = 'published'
         AND COALESCE(metadata->>'vendor_id', '') <> ''
         AND metadata->>'vendor_id' <> 'vendor_meocung_official'
       ORDER BY created_at DESC

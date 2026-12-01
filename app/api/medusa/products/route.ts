@@ -80,9 +80,10 @@ export async function GET(request: NextRequest) {
     }
 
     const res = await pool.query(
-      `SELECT id, title as name, handle as slug, thumbnail as image, description, metadata, created_at
+      `SELECT id, title as name, handle as slug, thumbnail as image, description, status, metadata, created_at
        FROM product
        WHERE deleted_at IS NULL
+         AND COALESCE(status, 'published') = 'published'
        ORDER BY created_at DESC`
     );
 

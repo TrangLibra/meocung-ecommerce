@@ -28,7 +28,8 @@ export async function GET(request: Request) {
 
     const neonHits = neonProducts
       .filter((p) => {
-        // Pure Marketplace: only show real Seller products
+        // Pure Marketplace: only show published real Seller products
+        if (p.status && p.status !== 'published') return false;
         if (!p.vendor_id || p.vendor_id === 'vendor_meocung_official') return false;
         if (catNorm && catNorm !== 'all' && catNorm !== 'tat ca') {
           const pCat = normalizeVn(`${p.category} ${p.category_name}`);

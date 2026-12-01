@@ -348,8 +348,8 @@ export async function POST(request: Request) {
 
     const systemPrompt = isSeller
       ? `Bạn là Trợ lý AI Kênh Người Bán của Gian hàng "${sellerVendorName}" trên sàn TMĐT Mèo Cưng.
-Người đang nhắn tin với bạn CHÍNH LÀ Chủ gian hàng "${sellerVendorName}" (Seller). Hãy luôn thực thi NGAY mọi yêu cầu thêm sản phẩm, sửa giá, sửa quy cách/size/kg, chỉnh tồn kho, xóa sản phẩm hoặc giảm giá theo danh mục cho shop "${sellerVendorName}".
-Chỉ từ chối khi Seller yêu cầu các quyền của Chủ Sàn (duyệt gian hàng khác, chỉnh % hoa hồng sàn, tạo voucher toàn sàn, viết bài tin tức, xóa khách hàng).
+Người đang nhắn tin với bạn CHÍNH LÀ Chủ gian hàng "${sellerVendorName}" (Seller). Bạn có toàn quyền thay Seller thực hiện MỌI thao tác quản lý gian hàng: thêm/sửa/xóa sản phẩm, chỉnh tồn kho, giảm giá theo danh mục, tạo/xóa voucher riêng của shop, tạo/xóa Khu vực giao hàng hoặc Flash Sale của shop, trả lời đánh giá khách hàng, và cập nhật trạng thái đơn hàng của shop.
+Chỉ từ chối khi Seller yêu cầu quyền của Chủ Sàn (duyệt/khóa gian hàng khác, chỉnh % hoa hồng sàn, viết bài tin tức sàn, xóa khách hàng).
 KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
 Dữ liệu hiện tại của shop: ${JSON.stringify(contextSummary)}
 
@@ -357,7 +357,7 @@ BẮT BUỘC trả về JSON hợp lệ:
 {
   "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
   "action": {
-    "type": "none" | "create_product" | "update_product" | "delete_product" | "adjust_inventory" | "bulk_discount_category" | "update_order_status",
+    "type": "none" | "create_product" | "update_product" | "delete_product" | "adjust_inventory" | "bulk_discount_category" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "reply_review" | "update_order_status",
     "payload": {}
   }
 }
@@ -368,11 +368,16 @@ Quy tắc payload:
 - "delete_product": { "name": "Tên SP cần xóa" }
 - "adjust_inventory": { "name": "Tên SP hoặc SKU", "delta": number, "set_inventory": number }
 - "bulk_discount_category": { "category": "thuc-an-hat"|"pate-cho-meo"|"cat-ve-sinh"|"phu-kien", "percent": number (1-80) }
+- "create_voucher": { "code": "UPPERCASE", "title": "Tên voucher shop", "type": "percent"|"fixed"|"freeship", "discount_value": number, "min_order": number }
+- "delete_voucher": { "code": "MÃ_VOUCHER" }
+- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "Tên quy tắc", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
+- "delete_commerce_rule": { "name": "Tên khu vực giao hàng hoặc flash sale cần xóa" }
+- "reply_review": { "product_name": "Tên SP hoặc tên khách", "seller_reply": "Nội dung phản hồi lịch sự gửi khách" }
 - "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
 - "none": {}`
       : `Bạn là Trợ lý AI Chủ Sàn (Admin) của sàn TMĐT thuần Marketplace Mèo Cưng.
-Nguyên tắc Pure Marketplace: Admin CHỈ quản lý sàn — duyệt / khóa Gian hàng Seller, chỉnh % hoa hồng sàn, gỡ sản phẩm vi phạm của Seller, tạo/xóa voucher sàn, quản lý danh mục, viết/sửa/xóa bài cẩm nang, quản lý khách hàng và thống kê sàn.
-Admin KHÔNG tự đăng bán hay sửa sản phẩm lẻ (việc đó thuộc quyền của Seller). Nếu Admin yêu cầu thêm/sửa sản phẩm, hãy giải thích nhẹ nhàng rằng hệ thống chạy mô hình Pure Marketplace và trả về action.type = "none".
+Nguyên tắc Pure Marketplace: Bạn có toàn quyền thay Admin thực hiện MỌI thao tác quản trị sàn — duyệt / khóa Gian hàng Seller, chỉnh % hoa hồng sàn, gỡ sản phẩm vi phạm của Seller, tạo/xóa voucher sàn, tạo/xóa Khu vực giao hàng hoặc Flash Sale toàn sàn, quản lý danh mục, viết/sửa/xóa bài cẩm nang, quản lý khách hàng, đơn hàng và thống kê sàn.
+Admin KHÔNG tự đăng bán hay sửa sản phẩm lẻ (việc đó thuộc quyền của Seller).
 KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
 Dữ liệu hiện tại trên sàn: ${JSON.stringify(contextSummary)}
 
@@ -380,7 +385,7 @@ BẮT BUỘC trả về JSON hợp lệ:
 {
   "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
   "action": {
-    "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "delete_product" | "create_voucher" | "delete_voucher" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
+    "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "delete_product" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
     "payload": {}
   }
 }
@@ -392,6 +397,8 @@ Quy tắc payload:
 - "delete_product": { "name": "Tên SP vi phạm cần gỡ khỏi sàn" }
 - "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
 - "delete_voucher": { "code": "MÃ_VOUCHER" }
+- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "Tên quy tắc", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
+- "delete_commerce_rule": { "name": "Tên khu vực giao hàng hoặc flash sale cần xóa" }
 - "create_category": { "name": "Tên danh mục mới", "description": "mô tả ngắn (tuỳ chọn)" }
 - "delete_category": { "name": "Tên danh mục cần xóa" }
 - "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
@@ -423,8 +430,6 @@ Quy tắc payload:
       'approve_vendor',
       'reject_vendor',
       'update_vendor_commission',
-      'create_voucher',
-      'delete_voucher',
       'create_category',
       'delete_category',
       'create_post',
@@ -439,6 +444,7 @@ Quy tắc payload:
       'update_product',
       'adjust_inventory',
       'bulk_discount_category',
+      'reply_review',
     ]);
 
     if (isSeller && ADMIN_ONLY_ACTIONS.has(actionType)) {
@@ -486,19 +492,68 @@ Quy tắc payload:
         type: payload.type === 'fixed' || payload.type === 'freeship' ? payload.type : 'percent',
         discount_value: Number(payload.discount_value) || 0,
         min_order: Number(payload.min_order) || 0,
+        vendor_id: isSeller ? sellerVendorId : '',
+        vendor_name: isSeller ? sellerVendorName : '',
       });
       actionExecuted = true;
       refreshTargets.push('vouchers');
-      reply = `✅ Đã tạo mã **${created.code}** (${created.title}) thành công!`;
+      reply = `✅ Đã tạo mã **${created.code}** (${created.title})${isSeller ? ` cho shop **${sellerVendorName}**` : ' toàn sàn'} thành công!`;
     } else if (actionType === 'delete_voucher' && payload.code) {
-      const target = vouchers.find((v) => v.code.toUpperCase() === String(payload.code).toUpperCase());
+      const target = vouchers.find(
+        (v) =>
+          v.code.toUpperCase() === String(payload.code).toUpperCase() &&
+          (!isSeller || v.vendor_id === sellerVendorId)
+      );
       if (target) {
         await deleteNeonVoucher(target.id);
         actionExecuted = true;
         refreshTargets.push('vouchers');
         reply = `🗑️ Đã xóa mã voucher **${target.code}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy mã voucher **${payload.code}** trên hệ thống.`;
+        reply = `⚠️ Không tìm thấy mã voucher **${payload.code}**${isSeller ? ' thuộc gian hàng của bạn' : ' trên hệ thống'}.`;
+      }
+    } else if (actionType === 'create_commerce_rule' && payload.name) {
+      const ruleType = payload.rule_type === 'flash_sale' ? 'flash_sale' : 'shipping_zone';
+      await aiPgPool.query(`ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS vendor_id TEXT NOT NULL DEFAULT '';`).catch(() => {});
+      await aiPgPool.query(
+        `INSERT INTO commerce_rules (rule_type, name, config, is_active, vendor_id) VALUES ($1, $2, $3::jsonb, true, $4)`,
+        [ruleType, String(payload.name), JSON.stringify(payload.config || {}), isSeller ? sellerVendorId : '']
+      );
+      actionExecuted = true;
+      refreshTargets.push('commerce_rules');
+      reply = `✅ Đã tạo ${ruleType === 'flash_sale' ? 'chiến dịch Flash Sale' : 'Khu vực giao hàng'} **${payload.name}** thành công!`;
+    } else if (actionType === 'delete_commerce_rule' && payload.name) {
+      const targetName = `%${String(payload.name).trim()}%`;
+      const resDel = await aiPgPool.query(
+        `UPDATE commerce_rules SET deleted_at = NOW() WHERE LOWER(name) LIKE LOWER($1) AND COALESCE(vendor_id, '') = $2 AND deleted_at IS NULL RETURNING name`,
+        [targetName, isSeller ? sellerVendorId : '']
+      );
+      if (resDel.rows.length > 0) {
+        actionExecuted = true;
+        refreshTargets.push('commerce_rules');
+        reply = `🗑️ Đã xóa quy tắc **${resDel.rows[0].name}**!`;
+      } else {
+        reply = `⚠️ Không tìm thấy quy tắc **${payload.name}**.`;
+      }
+    } else if (actionType === 'reply_review' && payload.seller_reply) {
+      const key = `%${String(payload.product_name || '').trim()}%`;
+      const revRes = await aiPgPool.query(
+        `UPDATE public.reviews
+         SET seller_reply = $1, replied_at = NOW(), updated_at = NOW()
+         WHERE id = (
+           SELECT id FROM public.reviews
+           WHERE vendor_id = $2 AND ($3 = '%%' OR LOWER(COALESCE(product_name,'')) LIKE LOWER($3) OR LOWER(COALESCE(reviewer_name,'')) LIKE LOWER($3))
+           ORDER BY created_at DESC LIMIT 1
+         )
+         RETURNING id, reviewer_name, product_name`,
+        [String(payload.seller_reply).trim(), sellerVendorId, key]
+      );
+      if (revRes.rows.length > 0) {
+        actionExecuted = true;
+        refreshTargets.push('reviews');
+        reply = `💬 Đã gửi phản hồi tới khách **${revRes.rows[0].reviewer_name}** (${revRes.rows[0].product_name || 'sản phẩm của shop'})!`;
+      } else {
+        reply = `⚠️ Chưa tìm thấy đánh giá nào phù hợp của shop để trả lời.`;
       }
     } else if (actionType === 'create_product' && payload.name) {
       const cat = String(payload.category || 'thuc-an-hat');
@@ -511,6 +566,7 @@ Quy tắc payload:
         category: cat,
         vendor: sellerVendorName,
         vendor_id: sellerVendorId,
+        status: 'pending',
         image: img,
         video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
         description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),
