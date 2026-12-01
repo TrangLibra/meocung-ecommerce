@@ -116,7 +116,7 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
   const price = Math.max(0, Math.round(Number(input.price) || 0));
   const costPrice = Math.max(0, Math.round(Number(input.cost_price) || 0));
   const inventory = Math.max(0, Math.round(Number(input.inventory) || 0));
-  const status = input.status || 'published';
+  const status = input.status || (input.vendor_id && input.vendor_id !== 'vendor_meocung_official' ? 'pending' : 'published');
   const category = input.category || 'thuc-an-hat';
   const categoryName =
     input.category_name ||

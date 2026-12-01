@@ -385,15 +385,16 @@ BẮT BUỘC trả về JSON hợp lệ:
 {
   "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
   "action": {
-    "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "delete_product" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
+    "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "approve_product" | "delete_product" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
     "payload": {}
   }
 }
 
 Quy tắc payload:
-- "approve_vendor": { "name": "Tên gian hàng Seller cần duyệt" }
+      - "approve_vendor": { "name": "Tên gian hàng Seller cần duyệt" }
 - "reject_vendor": { "name": "Tên gian hàng Seller cần tạm khóa/từ chối" }
 - "update_vendor_commission": { "name": "Tên gian hàng Seller", "commission_rate": number (0-50) }
+- "approve_product": { "name": "Tên SP chờ duyệt cần duyệt đăng bán (hoặc 'ALL' để duyệt tất cả SP chờ duyệt)" }
 - "delete_product": { "name": "Tên SP vi phạm cần gỡ khỏi sàn" }
 - "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
 - "delete_voucher": { "code": "MÃ_VOUCHER" }
@@ -430,6 +431,7 @@ Quy tắc payload:
       'approve_vendor',
       'reject_vendor',
       'update_vendor_commission',
+      'approve_product',
       'create_category',
       'delete_category',
       'create_post',
@@ -484,6 +486,30 @@ Quy tắc payload:
         reply = `✅ Đã cập nhật phí hoa hồng sàn của **${target.name}** thành **${rate}%**!`;
       } else {
         reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+      }
+    } else if (actionType === 'approve_product' && payload.name) {
+      const targetName = String(payload.name).trim();
+      if (targetName.toUpperCase() === 'ALL' || /tất cả|tat ca/i.test(targetName)) {
+        const resAll = await aiPgPool.query(
+          `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND status = 'pending' RETURNING id`
+        );
+        actionExecuted = resAll.rows.length > 0;
+        refreshTargets.push('products');
+        reply = resAll.rows.length > 0
+          ? `✅ Đã duyệt đăng bán **${resAll.rows.length} sản phẩm** đang chờ duyệt lên sàn!`
+          : 'Hiện không có sản phẩm nào đang chờ duyệt.';
+      } else {
+        const resOne = await aiPgPool.query(
+          `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND LOWER(title) LIKE LOWER($1) RETURNING id, title`,
+          [`%${targetName}%`]
+        );
+        if (resOne.rows.length > 0) {
+          actionExecuted = true;
+          refreshTargets.push('products');
+          reply = `✅ Đã duyệt sản phẩm **${resOne.rows[0].title}** hiển thị lên sàn!`;
+        } else {
+          reply = `⚠️ Không tìm thấy sản phẩm **${targetName}** đang chờ duyệt.`;
+        }
       }
     } else if (actionType === 'create_voucher' && payload.code) {
       const created = await createNeonVoucher({
