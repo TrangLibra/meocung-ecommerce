@@ -86,9 +86,18 @@ export async function GET(request: NextRequest) {
        ORDER BY created_at DESC`
     );
 
+    const includeAll = searchParams.get('include_all') === '1';
     const formattedProducts = res.rows
-      .map((p, idx) => formatProductRow(p, idx))
-      .filter((p) => !vendorId || p.vendor_id === vendorId);
+      .map((p, idx) => {
+        const rawVendorId = String(p?.metadata?.vendor_id || '').trim();
+        return { ...formatProductRow(p, idx), _rawVendorId: rawVendorId };
+      })
+      .filter((p) => {
+        if (vendorId) return p.vendor_id === vendorId;
+        if (includeAll) return true;
+        return Boolean(p._rawVendorId && p._rawVendorId !== 'vendor_meocung_official');
+      })
+      .map(({ _rawVendorId, ...rest }) => rest);
     return NextResponse.json({ products: formattedProducts, count: formattedProducts.length }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error querying products from PostgreSQL:', err);
