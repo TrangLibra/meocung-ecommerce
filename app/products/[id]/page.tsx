@@ -78,8 +78,26 @@ export default function ProductDetailPage() {
   const vouchers = useActiveVouchers();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const [reviewsList, setReviewsList] = useState<any[]>([]);
+  const [reviewFilter, setReviewFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1' | 'with_comment' | 'with_images'>('all');
   const shopScrollRef = useRef<HTMLDivElement | null>(null);
   const featuredScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/reviews?product_id=${encodeURIComponent(idStr)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data?.reviews)) {
+          setReviewsList(data.reviews);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [idStr]);
 
   useEffect(() => {
     let active = true;
@@ -553,7 +571,153 @@ export default function ProductDetailPage() {
               </div>
             </section>
 
-            {/* 3. Dưới cùng: Sản Phẩm Tương Tự Từ Các Shop Khác */}
+            {/* 3. Đánh Giá Sản Phẩm (Phân loại sao & bộ lọc chuẩn Shopee) */}
+            {(() => {
+              const totalRev = reviewsList.length;
+              const avgRating =
+                totalRev > 0
+                  ? (reviewsList.reduce((acc, r) => acc + Number(r.rating || 5), 0) / totalRev).toFixed(1)
+                  : Number(product.rating || 5).toFixed(1);
+              const countByStar = (star: number) => reviewsList.filter((r) => Number(r.rating) === star).length;
+              const withCommentCount = reviewsList.filter((r) => String(r.comment || '').trim().length > 0).length;
+              const withImagesCount = reviewsList.filter((r) => Array.isArray(r.images) && r.images.length > 0).length;
+
+              const filteredReviews = reviewsList.filter((r) => {
+                if (reviewFilter === 'all') return true;
+                if (reviewFilter === 'with_comment') return String(r.comment || '').trim().length > 0;
+                if (reviewFilter === 'with_images') return Array.isArray(r.images) && r.images.length > 0;
+                return Number(r.rating) === Number(reviewFilter);
+              });
+
+              const filterButtons: { key: typeof reviewFilter; label: string }[] = [
+                { key: 'all', label: `Tất Cả (${totalRev})` },
+                { key: '5', label: `5 Sao (${countByStar(5)})` },
+                { key: '4', label: `4 Sao (${countByStar(4)})` },
+                { key: '3', label: `3 Sao (${countByStar(3)})` },
+                { key: '2', label: `2 Sao (${countByStar(2)})` },
+                { key: '1', label: `1 Sao (${countByStar(1)})` },
+                { key: 'with_comment', label: `Có Bình Luận (${withCommentCount})` },
+                { key: 'with_images', label: `Có Hình Ảnh (${withImagesCount})` },
+              ];
+
+              return (
+                <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
+                    <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
+                      <span>⭐</span>
+                      <span>Đánh Giá Sản Phẩm</span>
+                    </h2>
+                    <Link href="/orders" className="text-xs font-bold text-[#ff7f5c] hover:underline">
+                      Vào Đơn hàng của tôi để đánh giá →
+                    </Link>
+                  </div>
+
+                  {/* Khung tổng quan điểm sao + bộ lọc kiểu Shopee */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-[#fff8f5] border border-orange-100 flex flex-col md:flex-row md:items-center gap-5">
+                    <div className="shrink-0 text-center md:text-left md:pr-6 md:border-r border-orange-200/70">
+                      <div className="text-3xl font-black text-[#ff7f5c]">
+                        {avgRating} <span className="text-base font-bold text-gray-500">/ 5</span>
+                      </div>
+                      <div className="flex items-center justify-center md:justify-start gap-0.5 text-amber-400 mt-1">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star key={s} className="w-4 h-4 fill-amber-400" />
+                        ))}
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-1">{totalRev} lượt đánh giá</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {filterButtons.map((btn) => (
+                        <button
+                          key={btn.key}
+                          type="button"
+                          onClick={() => setReviewFilter(btn.key)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                            reviewFilter === btn.key
+                              ? 'bg-[#ff7f5c] text-white border-[#ff7f5c] shadow-xs'
+                              : 'bg-white text-gray-700 border-gray-200 hover:border-[#ff7f5c] hover:text-[#ff7f5c]'
+                          }`}
+                        >
+                          {btn.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="px-3.5 py-2.5 rounded-xl bg-gray-50 border border-gray-100 text-xs text-gray-600 flex items-center justify-between gap-2">
+                    <span>🛡️ Chỉ khách hàng đã mua và nhận hàng thành công mới có thể đánh giá sản phẩm này.</span>
+                  </div>
+
+                  {filteredReviews.length === 0 ? (
+                    <div className="py-8 text-center text-xs sm:text-sm text-gray-400">
+                      Chưa có đánh giá nào phù hợp với bộ lọc hiện tại.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-gray-100">
+                      {filteredReviews.map((rev, idx) => (
+                        <div key={rev.id || idx} className="py-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-orange-100 text-[#ff7f5c] font-bold text-xs flex items-center justify-center uppercase">
+                                {String(rev.reviewer_name || 'K').charAt(0)}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-bold text-gray-900">
+                                    {rev.reviewer_name || 'Khách hàng'}
+                                  </span>
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                                    ✓ Đã mua hàng
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 text-amber-400 mt-0.5">
+                                  {Array.from({ length: Number(rev.rating || 5) }).map((_, sIdx) => (
+                                    <Star key={sIdx} className="w-3.5 h-3.5 fill-amber-400" />
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                            {rev.created_at && (
+                              <span className="text-[11px] text-gray-400">
+                                {new Date(rev.created_at).toLocaleDateString('vi-VN')}
+                              </span>
+                            )}
+                          </div>
+
+                          {rev.comment && (
+                            <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pl-10">
+                              {rev.comment}
+                            </p>
+                          )}
+
+                          {Array.isArray(rev.images) && rev.images.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pl-10">
+                              {rev.images.map((imgUrl: string, iIdx: number) => (
+                                <img
+                                  key={iIdx}
+                                  src={imgUrl}
+                                  alt="Ảnh đánh giá"
+                                  className="w-16 h-16 rounded-xl object-cover border border-gray-200"
+                                />
+                              ))}
+                            </div>
+                          )}
+
+                          {rev.reply && (
+                            <div className="ml-10 p-3 rounded-xl bg-orange-50/70 border border-orange-100 text-xs text-gray-700 space-y-1">
+                              <span className="font-bold text-[#ff7f5c] block">🏬 Phản hồi từ Shop:</span>
+                              <p>{rev.reply}</p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
+
+            {/* 4. Dưới cùng: Sản Phẩm Tương Tự Từ Các Shop Khác */}
             {similarOtherShopProducts.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
