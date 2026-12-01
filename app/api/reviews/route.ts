@@ -17,12 +17,24 @@ function getPool(): Pool {
   return globalForRevPg.__meocungNeonPool;
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 async function ensureReviewColumns(pool: Pool) {
   await pool.query(`
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS product_id TEXT;
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS product_name TEXT;
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS vendor_id TEXT;
     ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS vendor_name TEXT;
+    ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS seller_reply TEXT;
+    ALTER TABLE public.reviews ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
   `).catch(() => {});
 }
 
@@ -46,7 +58,7 @@ export async function GET(request: Request) {
     }
 
     const { rows } = await pool.query(
-      `SELECT id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, created_at
+      `SELECT id, reviewer_name, rating, comment, product_id, product_name, vendor_id, vendor_name, seller_reply, replied_at, created_at
        FROM public.reviews
        WHERE ${conditions.join(' AND ')}
        ORDER BY created_at DESC
@@ -63,9 +75,11 @@ export async function GET(request: Request) {
         product_name: r.product_name ? String(r.product_name) : '',
         vendor_id: r.vendor_id ? String(r.vendor_id) : '',
         vendor_name: r.vendor_name ? String(r.vendor_name) : '',
+        seller_reply: r.seller_reply ? String(r.seller_reply) : '',
+        replied_at: r.replied_at ? new Date(r.replied_at).toISOString() : '',
         created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
       })),
-    });
+    }, { headers: CORS_HEADERS });
   } catch (err: any) {
     return NextResponse.json({ reviews: [], error: err?.message }, { status: 200 });
   }
@@ -107,9 +121,35 @@ export async function POST(request: Request) {
           created_at: new Date(r.created_at).toISOString(),
         },
       },
-      { status: 201 }
+      { status: 201, headers: CORS_HEADERS }
     );
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Không thể gửi đánh giá.' }, { status: 500 });
+    return NextResponse.json({ error: err?.message || 'Không thể gửi đánh giá.' }, { status: 500, headers: CORS_HEADERS });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const id = String(body.id || '').trim();
+    const seller_reply = String(body.seller_reply || '').trim();
+    if (!id || !seller_reply) {
+      return NextResponse.json({ error: 'Vui lòng nhập nội dung phản hồi.' }, { status: 400, headers: CORS_HEADERS });
+    }
+    const pool = getPool();
+    await ensureReviewColumns(pool);
+    const { rows } = await pool.query(
+      `UPDATE public.reviews
+       SET seller_reply = $1, replied_at = now(), updated_at = now()
+       WHERE id::text = $2
+       RETURNING id, seller_reply, replied_at`,
+      [seller_reply, id]
+    );
+    if (!rows.length) {
+      return NextResponse.json({ error: 'Không tìm thấy đánh giá.' }, { status: 404, headers: CORS_HEADERS });
+    }
+    return NextResponse.json({ ok: true, review: rows[0] }, { status: 200, headers: CORS_HEADERS });
+  } catch (err: any) {
+    return NextResponse.json({ error: err?.message || 'Không thể gửi phản hồi.' }, { status: 500, headers: CORS_HEADERS });
   }
 }

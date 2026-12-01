@@ -600,6 +600,12 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-700 leading-relaxed pl-9">{rev.comment}</p>
+                {(rev as any).seller_reply && (
+                  <div className="ml-9 mt-2 p-3 rounded-xl bg-orange-50/80 border border-orange-100 text-xs text-gray-700 space-y-0.5">
+                    <span className="font-bold text-[#ff7f5c] block">🏬 Phản hồi từ Shop:</span>
+                    <p>{(rev as any).seller_reply}</p>
+                  </div>
+                )}
               </div>
             ))
           )}
