@@ -491,7 +491,7 @@ Quy tắc payload:
       const targetName = String(payload.name).trim();
       if (targetName.toUpperCase() === 'ALL' || /tất cả|tat ca/i.test(targetName)) {
         const resAll = await aiPgPool.query(
-          `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND status = 'pending' RETURNING id`
+          `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND status IN ('proposed', 'draft') RETURNING id`
         );
         actionExecuted = resAll.rows.length > 0;
         refreshTargets.push('products');
@@ -592,7 +592,7 @@ Quy tắc payload:
         category: cat,
         vendor: sellerVendorName,
         vendor_id: sellerVendorId,
-        status: 'pending',
+        status: 'proposed',
         image: img,
         video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
         description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),

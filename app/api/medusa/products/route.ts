@@ -141,11 +141,12 @@ export async function POST(request: NextRequest) {
       attributes: Array.isArray(body.attributes) ? body.attributes : [],
     };
 
+    const rawStatus = typeof body.status === 'string' ? body.status.trim() : '';
     const status =
-      typeof body.status === 'string' && body.status.trim()
-        ? body.status.trim()
+      rawStatus === 'published' || rawStatus === 'rejected' || rawStatus === 'draft' || rawStatus === 'proposed'
+        ? rawStatus
         : metadata.vendor_id && metadata.vendor_id !== 'vendor_meocung_official'
-        ? 'pending'
+        ? 'proposed'
         : 'published';
 
     await pool.query(
