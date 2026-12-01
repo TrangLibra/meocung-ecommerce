@@ -355,26 +355,83 @@ export default function ProductDetailPage() {
       </div>
 
       {/* Mô Tả Chi Tiết Sản Phẩm */}
-      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-4">
-        <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
-          <span>📝</span>
-          <span>Mô Tả Chi Tiết Sản Phẩm</span>
+      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-6">
+        <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
+          <span>📋</span>
+          <span>Thông Tin &amp; Mô Tả Chi Tiết Sản Phẩm</span>
         </h2>
-        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-          {product.description || `Sản phẩm ${product.name} chính hãng tại Mèo Cưng Pet Shop, đảm bảo chất lượng an toàn cho thú cưng của bạn.`}
+
+        {/* Bảng thông số kỹ thuật */}
+        <div className="rounded-2xl border border-gray-100 overflow-hidden text-xs sm:text-sm">
+          <div className="bg-gray-50 px-4 py-2.5 font-bold text-gray-800 border-b border-gray-100">
+            Thông số sản phẩm
+          </div>
+          <div className="divide-y divide-gray-100">
+            <div className="grid grid-cols-3 px-4 py-2.5">
+              <span className="text-gray-500 font-medium">Tên sản phẩm</span>
+              <span className="col-span-2 font-semibold text-gray-900">{product.name}</span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+              <span className="text-gray-500 font-medium">Gian hàng phân phối</span>
+              <span className="col-span-2 font-semibold text-[#ff7f5c]">
+                {(product as any).vendor_id ? (
+                  <Link href={`/shop/${(product as any).vendor_id}`} className="hover:underline">
+                    🏬 {(product as any).vendor || 'Gian hàng đối tác'}
+                  </Link>
+                ) : (
+                  <span>🏬 {(product as any).vendor || 'Mèo Cưng Official'}</span>
+                )}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5">
+              <span className="text-gray-500 font-medium">Danh mục</span>
+              <span className="col-span-2 text-gray-800">{product.categoryName}</span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+              <span className="text-gray-500 font-medium">Mã sản phẩm (SKU)</span>
+              <span className="col-span-2 font-mono text-gray-700">{product.tag || product.id}</span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5">
+              <span className="text-gray-500 font-medium">Quy cách / Trọng lượng</span>
+              <span className="col-span-2 text-gray-800">{product.weight || 'Tiêu chuẩn'}</span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+              <span className="text-gray-500 font-medium">Tình trạng kho</span>
+              <span className={`col-span-2 font-bold ${product.inStock ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {product.inStock ? '✓ Còn hàng (Sẵn sàng giao ngay)' : '✕ Tạm hết hàng'}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 px-4 py-2.5">
+              <span className="text-gray-500 font-medium">Chính sách bảo đảm</span>
+              <span className="col-span-2 text-gray-800">100% Chính hãng • Đổi trả miễn phí trong 7 ngày nếu lỗi NSX</span>
+            </div>
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-gray-100 text-xs text-gray-600">
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-            <span className="font-bold text-gray-800 block mb-0.5">Danh mục</span>
-            {product.categoryName}
+
+        {/* Mô tả chi tiết */}
+        <div className="space-y-2.5">
+          <h3 className="text-sm sm:text-base font-bold text-gray-900">📝 Mô tả chi tiết</h3>
+          <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+            {product.description || `Sản phẩm ${product.name} chính hãng được phân phối trên sàn Mèo Cưng Pet Shop, đảm bảo nguồn gốc rõ ràng và an toàn cho thú cưng của bạn.`}
           </div>
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-            <span className="font-bold text-gray-800 block mb-0.5">Quy cách / Size</span>
-            {product.weight || 'Tiêu chuẩn'}
+          {Array.isArray(product.specs) && product.specs.length > 0 && (
+            <ul className="list-disc list-inside text-xs sm:text-sm text-gray-600 space-y-1 pt-1">
+              {product.specs.map((spec, idx) => (
+                <li key={idx}>{spec}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Lưu ý bảo quản & giao hàng */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-xs text-gray-600">
+          <div className="p-3.5 rounded-2xl bg-orange-50/60 border border-orange-100 space-y-1">
+            <span className="font-bold text-gray-900 block">📦 Lưu ý sử dụng &amp; bảo quản</span>
+            <p>Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp. Đóng kín bao bì sau khi mở để giữ hương vị và chất lượng tốt nhất cho mèo cưng.</p>
           </div>
-          <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-            <span className="font-bold text-gray-800 block mb-0.5">Cam kết</span>
-            100% Chính hãng • Đổi trả trong 7 ngày
+          <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
+            <span className="font-bold text-gray-900 block">🚚 Giao hàng &amp; Kiểm tra</span>
+            <p>Hỗ trợ giao hỏa tốc 2H tại TP.HCM. Khách hàng được kiểm tra ngoại quan sản phẩm trước khi thanh toán và hỗ trợ đổi trả trong 7 ngày.</p>
           </div>
         </div>
       </section>
