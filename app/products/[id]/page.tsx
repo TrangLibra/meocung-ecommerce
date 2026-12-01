@@ -354,89 +354,7 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Mô Tả Chi Tiết Sản Phẩm */}
-      <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-6">
-        <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
-          <span>📋</span>
-          <span>Thông Tin &amp; Mô Tả Chi Tiết Sản Phẩm</span>
-        </h2>
-
-        {/* Bảng thông số kỹ thuật */}
-        <div className="rounded-2xl border border-gray-100 overflow-hidden text-xs sm:text-sm">
-          <div className="bg-gray-50 px-4 py-2.5 font-bold text-gray-800 border-b border-gray-100">
-            Thông số sản phẩm
-          </div>
-          <div className="divide-y divide-gray-100">
-            <div className="grid grid-cols-3 px-4 py-2.5">
-              <span className="text-gray-500 font-medium">Tên sản phẩm</span>
-              <span className="col-span-2 font-semibold text-gray-900">{product.name}</span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
-              <span className="text-gray-500 font-medium">Gian hàng phân phối</span>
-              <span className="col-span-2 font-semibold text-[#ff7f5c]">
-                {(product as any).vendor_id ? (
-                  <Link href={`/shop/${(product as any).vendor_id}`} className="hover:underline">
-                    🏬 {(product as any).vendor || 'Gian hàng đối tác'}
-                  </Link>
-                ) : (
-                  <span>🏬 {(product as any).vendor || 'Mèo Cưng Official'}</span>
-                )}
-              </span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5">
-              <span className="text-gray-500 font-medium">Danh mục</span>
-              <span className="col-span-2 text-gray-800">{product.categoryName}</span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
-              <span className="text-gray-500 font-medium">Mã sản phẩm (SKU)</span>
-              <span className="col-span-2 font-mono text-gray-700">{product.tag || product.id}</span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5">
-              <span className="text-gray-500 font-medium">Quy cách / Trọng lượng</span>
-              <span className="col-span-2 text-gray-800">{product.weight || 'Tiêu chuẩn'}</span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
-              <span className="text-gray-500 font-medium">Tình trạng kho</span>
-              <span className={`col-span-2 font-bold ${product.inStock ? 'text-emerald-600' : 'text-rose-600'}`}>
-                {product.inStock ? '✓ Còn hàng (Sẵn sàng giao ngay)' : '✕ Tạm hết hàng'}
-              </span>
-            </div>
-            <div className="grid grid-cols-3 px-4 py-2.5">
-              <span className="text-gray-500 font-medium">Chính sách bảo đảm</span>
-              <span className="col-span-2 text-gray-800">100% Chính hãng • Đổi trả miễn phí trong 7 ngày nếu lỗi NSX</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Mô tả chi tiết */}
-        <div className="space-y-2.5">
-          <h3 className="text-sm sm:text-base font-bold text-gray-900">📝 Mô tả chi tiết</h3>
-          <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-            {product.description || `Sản phẩm ${product.name} chính hãng được phân phối trên sàn Mèo Cưng Pet Shop, đảm bảo nguồn gốc rõ ràng và an toàn cho thú cưng của bạn.`}
-          </div>
-          {Array.isArray(product.specs) && product.specs.length > 0 && (
-            <ul className="list-disc list-inside text-xs sm:text-sm text-gray-600 space-y-1 pt-1">
-              {product.specs.map((spec, idx) => (
-                <li key={idx}>{spec}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Lưu ý bảo quản & giao hàng */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-xs text-gray-600">
-          <div className="p-3.5 rounded-2xl bg-orange-50/60 border border-orange-100 space-y-1">
-            <span className="font-bold text-gray-900 block">📦 Lưu ý sử dụng &amp; bảo quản</span>
-            <p>Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp. Đóng kín bao bì sau khi mở để giữ hương vị và chất lượng tốt nhất cho mèo cưng.</p>
-          </div>
-          <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
-            <span className="font-bold text-gray-900 block">🚚 Giao hàng &amp; Kiểm tra</span>
-            <p>Hỗ trợ giao hỏa tốc 2H tại TP.HCM. Khách hàng được kiểm tra ngoại quan sản phẩm trước khi thanh toán và hỗ trợ đổi trả trong 7 ngày.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Sản Phẩm Khác Của Shop & Sản Phẩm Tương Tự Từ Shop Khác */}
+      {/* 1. Ngay dưới sản phẩm: Khung Shop + Sản phẩm khác của Shop (dạng thẻ nhỏ gọn kiểu Shopee) */}
       {(() => {
         const pool = allProducts.length > 0 ? allProducts : PRODUCTS;
         const curVendorId = (product as any).vendor_id || '';
@@ -469,53 +387,173 @@ export default function ProductDetailPage() {
 
         return (
           <>
-            {sameShopProducts.length > 0 && (
-              <section className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
-                    <span>🏪</span>
-                    <span>Sản Phẩm Khác Của {(product as any).vendor || 'Shop'}</span>
-                  </h2>
-                  <Link
-                    href={curVendorId ? `/shop/${curVendorId}` : '/shop'}
-                    className="text-xs font-bold text-[#ff7f5c] hover:underline"
-                  >
-                    Xem tất cả của shop →
-                  </Link>
-                </div>
-                <div className="relative group">
-                  <button
-                    type="button"
-                    aria-label="Sản phẩm shop trước"
-                    onClick={() => shopScrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
-                    className="absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-                  </button>
-
-                  <div
-                    ref={shopScrollRef}
-                    className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  >
-                    {sameShopProducts.slice(0, 12).map((item) => (
-                      <div key={item.id} className="w-[220px] sm:w-[250px] shrink-0">
-                        <ProductCard product={item} />
-                      </div>
-                    ))}
+            {/* Khung Shop + Sản phẩm nhỏ của Shop */}
+            <section className="bg-white p-5 sm:p-6 rounded-3xl border border-gray-200 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gray-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-full bg-orange-100 text-[#ff7f5c] flex items-center justify-center text-xl font-black border border-orange-200">
+                    🏬
                   </div>
-
-                  <button
-                    type="button"
-                    aria-label="Sản phẩm shop tiếp theo"
-                    onClick={() => shopScrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
-                    className="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-                  >
-                    <ChevronRight className="w-5 h-5 stroke-[2.5]" />
-                  </button>
+                  <div>
+                    <p className="text-sm sm:text-base font-black text-gray-900">
+                      {(product as any).vendor || 'Mèo Cưng Official'}
+                    </p>
+                    <p className="text-[11px] text-emerald-600 font-semibold">
+                      ✓ Gian hàng chính hãng trên sàn Mèo Cưng
+                    </p>
+                  </div>
                 </div>
-              </section>
-            )}
+                <Link
+                  href={curVendorId ? `/shop/${curVendorId}` : '/shop'}
+                  className="px-4 py-2 rounded-full border border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 text-xs font-bold transition"
+                >
+                  Xem Gian Hàng →
+                </Link>
+              </div>
 
+              {sameShopProducts.length > 0 && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs sm:text-sm font-bold text-gray-700 uppercase tracking-wide">
+                      Sản phẩm khác của Shop
+                    </h3>
+                    <Link
+                      href={curVendorId ? `/shop/${curVendorId}` : '/shop'}
+                      className="text-xs font-bold text-[#ff7f5c] hover:underline"
+                    >
+                      Xem tất cả →
+                    </Link>
+                  </div>
+                  <div className="relative group">
+                    <button
+                      type="button"
+                      aria-label="Sản phẩm shop trước"
+                      onClick={() => shopScrollRef.current?.scrollBy({ left: -260, behavior: 'smooth' })}
+                      className="absolute -left-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white border border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-md flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
+                    </button>
+
+                    <div
+                      ref={shopScrollRef}
+                      className="flex gap-3 overflow-x-auto scroll-smooth pb-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                      {sameShopProducts.slice(0, 12).map((item) => (
+                        <Link
+                          key={item.id}
+                          href={`/products/${item.id}`}
+                          className="w-[145px] sm:w-[165px] shrink-0 rounded-2xl border border-gray-100 hover:border-[#ff7f5c] bg-gray-50/40 hover:bg-white p-2 transition group/card"
+                        >
+                          <div className="aspect-square rounded-xl overflow-hidden bg-white border border-gray-100 mb-2">
+                            <img
+                              src={item.image}
+                              alt={item.name}
+                              className="w-full h-full object-cover group-hover/card:scale-105 transition-transform"
+                            />
+                          </div>
+                          <p className="text-xs font-semibold text-gray-800 line-clamp-2 leading-snug min-h-[2.25rem]">
+                            {item.name}
+                          </p>
+                          <p className="text-xs font-black text-[#ff7f5c] mt-1">
+                            {item.price.toLocaleString('vi-VN')}₫
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="Sản phẩm shop tiếp theo"
+                      onClick={() => shopScrollRef.current?.scrollBy({ left: 260, behavior: 'smooth' })}
+                      className="absolute -right-2 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white border border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-md flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4 stroke-[2.5]" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* 2. Thông Tin & Mô Tả Chi Tiết Sản Phẩm */}
+            <section className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 space-y-6">
+              <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
+                <span>📋</span>
+                <span>Thông Tin &amp; Mô Tả Chi Tiết Sản Phẩm</span>
+              </h2>
+
+              <div className="rounded-2xl border border-gray-100 overflow-hidden text-xs sm:text-sm">
+                <div className="bg-gray-50 px-4 py-2.5 font-bold text-gray-800 border-b border-gray-100">
+                  Thông số sản phẩm
+                </div>
+                <div className="divide-y divide-gray-100">
+                  <div className="grid grid-cols-3 px-4 py-2.5">
+                    <span className="text-gray-500 font-medium">Tên sản phẩm</span>
+                    <span className="col-span-2 font-semibold text-gray-900">{product.name}</span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+                    <span className="text-gray-500 font-medium">Gian hàng phân phối</span>
+                    <span className="col-span-2 font-semibold text-[#ff7f5c]">
+                      {curVendorId ? (
+                        <Link href={`/shop/${curVendorId}`} className="hover:underline">
+                          🏬 {(product as any).vendor || 'Gian hàng đối tác'}
+                        </Link>
+                      ) : (
+                        <span>🏬 {(product as any).vendor || 'Mèo Cưng Official'}</span>
+                      )}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5">
+                    <span className="text-gray-500 font-medium">Danh mục</span>
+                    <span className="col-span-2 text-gray-800">{product.categoryName}</span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+                    <span className="text-gray-500 font-medium">Mã sản phẩm (SKU)</span>
+                    <span className="col-span-2 font-mono text-gray-700">{product.tag || product.id}</span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5">
+                    <span className="text-gray-500 font-medium">Quy cách / Trọng lượng</span>
+                    <span className="col-span-2 text-gray-800">{product.weight || 'Tiêu chuẩn'}</span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5 bg-gray-50/40">
+                    <span className="text-gray-500 font-medium">Tình trạng kho</span>
+                    <span className={`col-span-2 font-bold ${product.inStock ? 'text-emerald-600' : 'text-rose-600'}`}>
+                      {product.inStock ? '✓ Còn hàng (Sẵn sàng giao ngay)' : '✕ Tạm hết hàng'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 px-4 py-2.5">
+                    <span className="text-gray-500 font-medium">Chính sách bảo đảm</span>
+                    <span className="col-span-2 text-gray-800">100% Chính hãng • Đổi trả miễn phí trong 7 ngày nếu lỗi NSX</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <h3 className="text-sm sm:text-base font-bold text-gray-900">📝 Mô tả chi tiết</h3>
+                <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                  {product.description || `Sản phẩm ${product.name} chính hãng được phân phối trên sàn Mèo Cưng Pet Shop, đảm bảo nguồn gốc rõ ràng và an toàn cho thú cưng của bạn.`}
+                </div>
+                {Array.isArray(product.specs) && product.specs.length > 0 && (
+                  <ul className="list-disc list-inside text-xs sm:text-sm text-gray-600 space-y-1 pt-1">
+                    {product.specs.map((spec, idx) => (
+                      <li key={idx}>{spec}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-xs text-gray-600">
+                <div className="p-3.5 rounded-2xl bg-orange-50/60 border border-orange-100 space-y-1">
+                  <span className="font-bold text-gray-900 block">📦 Lưu ý sử dụng &amp; bảo quản</span>
+                  <p>Bảo quản nơi khô ráo, thoáng mát, tránh ánh nắng trực tiếp. Đóng kín bao bì sau khi mở để giữ hương vị và chất lượng tốt nhất cho mèo cưng.</p>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-100 space-y-1">
+                  <span className="font-bold text-gray-900 block">🚚 Giao hàng &amp; Kiểm tra</span>
+                  <p>Hỗ trợ giao hỏa tốc 2H tại TP.HCM. Khách hàng được kiểm tra ngoại quan sản phẩm trước khi thanh toán và hỗ trợ đổi trả trong 7 ngày.</p>
+                </div>
+              </div>
+            </section>
+
+            {/* 3. Dưới cùng: Sản Phẩm Tương Tự Từ Các Shop Khác */}
             {similarOtherShopProducts.length > 0 && (
               <section className="space-y-4">
                 <div className="flex items-center justify-between">
