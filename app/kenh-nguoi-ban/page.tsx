@@ -177,8 +177,8 @@ export default function SellerOnboardingPage() {
         <p className="text-sm sm:text-base opacity-90 max-w-2xl">
           Tiếp cận hàng nghìn khách hàng nuôi mèo mỗi ngày, quản lý sản phẩm &amp; đơn hàng tách biệt ngay trên Kênh Người Bán.
         </p>
-        <div className="pt-2 flex flex-wrap gap-3">
-          {!user && (
+        {!user && (
+          <div className="pt-2 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('login')}
@@ -187,17 +187,8 @@ export default function SellerOnboardingPage() {
               <LogIn className="w-4 h-4" />
               <span>Đã có tài khoản / Shop? Đăng nhập ngay</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={openSellerPortal}
-            disabled={openingPortal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/30 transition cursor-pointer"
-          >
-            <span>{openingPortal ? '⏳ Đang mở...' : '🚀 Mở Seller Portal'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
