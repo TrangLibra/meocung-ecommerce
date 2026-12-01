@@ -174,9 +174,16 @@ export async function POST(request: NextRequest) {
     const existingHandle = await pool.query(`SELECT id FROM marketplace_vendors WHERE handle = $1 AND deleted_at IS NULL`, [handle]);
     const finalHandle = existingHandle.rows.length > 0 ? `${handle}-${Date.now().toString().slice(-4)}` : handle;
 
+    await pool.query(`
+      ALTER TABLE marketplace_vendors ADD COLUMN IF NOT EXISTS cccd_image TEXT;
+      ALTER TABLE marketplace_vendors ADD COLUMN IF NOT EXISTS cccd_number TEXT;
+      ALTER TABLE marketplace_vendors ADD COLUMN IF NOT EXISTS cccd_name TEXT;
+      ALTER TABLE marketplace_vendors ADD COLUMN IF NOT EXISTS cccd_verified BOOLEAN DEFAULT false;
+    `).catch(() => {});
+
     const vRes = await pool.query(
-      `INSERT INTO marketplace_vendors (id, name, handle, logo, banner, description, phone, email, address, owner_email, commission_rate, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      `INSERT INTO marketplace_vendors (id, name, handle, logo, banner, description, phone, email, address, owner_email, commission_rate, status, cccd_image, cccd_number, cccd_name, cccd_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETURNING *`,
       [
         id,
@@ -191,6 +198,10 @@ export async function POST(request: NextRequest) {
         ownerEmail,
         Number(body.commission_rate ?? 5),
         status,
+        body.cccd_image || '',
+        body.cccd_number || '',
+        body.cccd_name || '',
+        Boolean(body.cccd_verified),
       ]
     );
 
