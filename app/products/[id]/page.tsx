@@ -114,13 +114,14 @@ export default function ProductDetailPage() {
   }, [product]);
 
   useEffect(() => {
-    fetch('/api/reviews', { cache: 'no-store' })
+    if (!idStr) return;
+    fetch(`/api/reviews?product_id=${encodeURIComponent(idStr)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (Array.isArray(data?.reviews)) setReviewsList(data.reviews);
       })
       .catch(() => {});
-  }, []);
+  }, [idStr]);
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,6 +135,10 @@ export default function ProductDetailPage() {
           reviewer_name: reviewName.trim() || 'Khách hàng Mèo Cưng',
           rating: reviewRating,
           comment: reviewComment.trim(),
+          product_id: product?.id || idStr,
+          product_name: product?.name || '',
+          vendor_id: shopInfo?.id || (product as any)?.vendor_id || '',
+          vendor_name: shopInfo?.name || product?.vendorName || (product as any)?.vendor || '',
         }),
       });
       const data = await res.json().catch(() => ({}));
