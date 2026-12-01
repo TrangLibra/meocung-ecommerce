@@ -34,7 +34,8 @@ async function callGeminiJson(
   apiKey: string,
   systemPrompt: string,
   userMessage: string,
-  files: { name: string; mimeType: string; textContent?: string; base64?: string }[] = []
+  files: { name: string; mimeType: string; textContent?: string; base64?: string }[] = [],
+  callerLabel = 'Admin'
 ) {
   const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   let lastErr = '';
@@ -57,7 +58,7 @@ async function callGeminiJson(
       }
     }
   }
-  parts.unshift({ text: `${systemPrompt}${extraText}\n\nYêu cầu của Admin: ${userMessage}` });
+  parts.unshift({ text: `${systemPrompt}${extraText}\n\nYêu cầu của ${callerLabel}: ${userMessage}` });
 
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -347,8 +348,8 @@ export async function POST(request: Request) {
 
     const systemPrompt = isSeller
       ? `Bạn là Trợ lý AI Kênh Người Bán của Gian hàng "${sellerVendorName}" trên sàn TMĐT Mèo Cưng.
-Bạn CHỈ hỗ trợ Seller quản lý sản phẩm & tồn kho của chính gian hàng mình (thêm/sửa/xóa sản phẩm, chỉnh tồn kho, giảm giá theo danh mục, thống kê SP của shop).
-Nếu Seller yêu cầu các quyền của Chủ Sàn (duyệt gian hàng, chỉnh hoa hồng, tạo voucher toàn sàn, viết bài tin tức, xóa khách hàng), hãy từ chối lịch sự và trả về action.type = "none".
+Người đang nhắn tin với bạn CHÍNH LÀ Chủ gian hàng "${sellerVendorName}" (Seller). Hãy luôn thực thi NGAY mọi yêu cầu thêm sản phẩm, sửa giá, sửa quy cách/size/kg, chỉnh tồn kho, xóa sản phẩm hoặc giảm giá theo danh mục cho shop "${sellerVendorName}".
+Chỉ từ chối khi Seller yêu cầu các quyền của Chủ Sàn (duyệt gian hàng khác, chỉnh % hoa hồng sàn, tạo voucher toàn sàn, viết bài tin tức, xóa khách hàng).
 KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
 Dữ liệu hiện tại của shop: ${JSON.stringify(contextSummary)}
 
@@ -409,7 +410,8 @@ Quy tắc payload:
       'phu-kien': 'https://images.unsplash.com/photo-1545249390-6bdfa286032f?w=800&auto=format&fit=crop&q=80',
     };
 
-    const aiResult = await callGeminiJson(apiKey, systemPrompt, message, attachedFiles);
+    const callerLabel = isSeller ? `Chủ gian hàng "${sellerVendorName}" (Seller)` : 'Admin';
+    const aiResult = await callGeminiJson(apiKey, systemPrompt, message, attachedFiles, callerLabel);
     const actionType = aiResult?.action?.type || 'none';
     const payload = aiResult?.action?.payload || {};
     let reply = String(aiResult?.reply || 'Đã xử lý yêu cầu của bạn.');
