@@ -15,8 +15,8 @@ export default buildConfig({
     {
       slug: 'products',
       labels: {
-        singular: 'Sản phẩm Mèo',
-        plural: 'Danh sách Sản phẩm Mèo',
+        singular: 'Sáº£n pháº©m MÃ¨o',
+        plural: 'Danh sÃ¡ch Sáº£n pháº©m MÃ¨o',
       },
       admin: {
         useAsTitle: 'name',
@@ -25,41 +25,41 @@ export default buildConfig({
         {
           name: 'name',
           type: 'text',
-          label: 'Tên sản phẩm',
+          label: 'TÃªn sáº£n pháº©m',
           required: true,
         },
         {
           name: 'price',
           type: 'number',
-          label: 'Giá bán (VNĐ)',
+          label: 'GiÃ¡ bÃ¡n (VNÄ)',
           required: true,
         },
         {
           name: 'category',
           type: 'select',
-          label: 'Danh mục',
+          label: 'Danh má»¥c',
           options: [
-            { label: 'Thức ăn hạt', value: 'thuc-an-hat' },
-            { label: 'Pate cho mèo', value: 'pate-cho-meo' },
-            { label: 'Cát vệ sinh', value: 'cat-ve-sinh' },
-            { label: 'Phụ kiện & Đồ chơi', value: 'phu-kien' },
+            { label: 'Thá»©c Äƒn háº¡t', value: 'thuc-an-hat' },
+            { label: 'Pate cho mÃ¨o', value: 'pate-cho-meo' },
+            { label: 'CÃ¡t vá»‡ sinh', value: 'cat-ve-sinh' },
+            { label: 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i', value: 'phu-kien' },
           ],
           required: true,
         },
         {
           name: 'image',
           type: 'text',
-          label: 'URL Hình ảnh',
+          label: 'URL HÃ¬nh áº£nh',
         },
         {
           name: 'weight',
           type: 'text',
-          label: 'Quy cách / Trọng lượng',
+          label: 'Quy cÃ¡ch / Trá»ng lÆ°á»£ng',
         },
         {
           name: 'inStock',
           type: 'checkbox',
-          label: 'Còn hàng',
+          label: 'CÃ²n hÃ ng',
           defaultValue: true,
         },
       ],
@@ -67,8 +67,8 @@ export default buildConfig({
     {
       slug: 'posts',
       labels: {
-        singular: 'Bài viết Cẩm nang',
-        plural: 'Cẩm nang Chăm sóc Mèo',
+        singular: 'BÃ i viáº¿t Cáº©m nang',
+        plural: 'Cáº©m nang ChÄƒm sÃ³c MÃ¨o',
       },
       admin: {
         useAsTitle: 'title',
@@ -77,24 +77,24 @@ export default buildConfig({
         {
           name: 'title',
           type: 'text',
-          label: 'Tiêu đề bài viết',
+          label: 'TiÃªu Ä‘á» bÃ i viáº¿t',
           required: true,
         },
         {
           name: 'slug',
           type: 'text',
-          label: 'Đường dẫn (Slug)',
+          label: 'ÄÆ°á»ng dáº«n (Slug)',
           required: true,
         },
         {
           name: 'category',
           type: 'text',
-          label: 'Chuyên mục',
+          label: 'ChuyÃªn má»¥c',
         },
         {
           name: 'summary',
           type: 'textarea',
-          label: 'Tóm tắt bài viết',
+          label: 'TÃ³m táº¯t bÃ i viáº¿t',
         },
       ],
     },
@@ -103,7 +103,7 @@ export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || 'meocung_payload_secret_key_2026_super_secure',
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+      connectionString: process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
     },
   }),
 });

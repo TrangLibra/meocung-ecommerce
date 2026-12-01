@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -18,8 +18,8 @@ const corsHeaders = {
 const DEFAULT_ROLES = [
   {
     code: 'admin',
-    name: 'Super Admin (Toàn quyền)',
-    description: 'Toàn quyền quản trị hệ thống, sản phẩm, đơn hàng, nhân sự & giao diện web',
+    name: 'Super Admin (ToÃ n quyá»n)',
+    description: 'ToÃ n quyá»n quáº£n trá»‹ há»‡ thá»‘ng, sáº£n pháº©m, Ä‘Æ¡n hÃ ng, nhÃ¢n sá»± & giao diá»‡n web',
     permissions: {
       products: { view: true, create: true, edit: true, delete: true },
       inventory: { view: true, create: true, edit: true, delete: true },
@@ -33,8 +33,8 @@ const DEFAULT_ROLES = [
   },
   {
     code: 'warehouse_manager',
-    name: 'Quản Lý Kho & Sản Phẩm',
-    description: 'Quản lý danh mục, sản phẩm, nhập xuất tồn kho và bảng giá',
+    name: 'Quáº£n LÃ½ Kho & Sáº£n Pháº©m',
+    description: 'Quáº£n lÃ½ danh má»¥c, sáº£n pháº©m, nháº­p xuáº¥t tá»“n kho vÃ  báº£ng giÃ¡',
     permissions: {
       products: { view: true, create: true, edit: true, delete: false },
       inventory: { view: true, create: true, edit: true, delete: false },
@@ -46,8 +46,8 @@ const DEFAULT_ROLES = [
   },
   {
     code: 'editor',
-    name: 'Biên Tập Viên (PayloadCMS)',
-    description: 'Viết bài cẩm nang, đăng banner quảng cáo, tạo voucher & chỉnh nội dung web',
+    name: 'BiÃªn Táº­p ViÃªn (PayloadCMS)',
+    description: 'Viáº¿t bÃ i cáº©m nang, Ä‘Äƒng banner quáº£ng cÃ¡o, táº¡o voucher & chá»‰nh ná»™i dung web',
     permissions: {
       products: { view: true, create: false, edit: false, delete: false },
       inventory: { view: false, create: false, edit: false, delete: false },
@@ -59,8 +59,8 @@ const DEFAULT_ROLES = [
   },
   {
     code: 'order_staff',
-    name: 'Nhân Viên Xử Lý Đơn',
-    description: 'Xem & xác nhận đơn hàng, cập nhật mã vận đơn và chăm sóc khách hàng',
+    name: 'NhÃ¢n ViÃªn Xá»­ LÃ½ ÄÆ¡n',
+    description: 'Xem & xÃ¡c nháº­n Ä‘Æ¡n hÃ ng, cáº­p nháº­t mÃ£ váº­n Ä‘Æ¡n vÃ  chÄƒm sÃ³c khÃ¡ch hÃ ng',
     permissions: {
       products: { view: true, create: false, edit: false, delete: false },
       inventory: { view: true, create: false, edit: false, delete: false },
@@ -122,7 +122,7 @@ export async function POST(request: NextRequest) {
       `INSERT INTO admin_roles (code, name, description, permissions, created_at, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, NOW(), NOW())
        RETURNING *`,
-      [code, body.name || 'Vai trò mới', body.description || '', JSON.stringify(body.permissions || DEFAULT_ROLES[3].permissions)]
+      [code, body.name || 'Vai trÃ² má»›i', body.description || '', JSON.stringify(body.permissions || DEFAULT_ROLES[3].permissions)]
     );
     return NextResponse.json({ success: true, role: res.rows[0] }, { status: 201, headers: corsHeaders });
   } catch (err: any) {
@@ -135,7 +135,7 @@ export async function PUT(request: NextRequest) {
     await ensureRolesTable();
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID vai trò' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID vai trÃ²' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE admin_roles
@@ -159,7 +159,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID vai trò' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID vai trÃ²' }, { status: 400, headers: corsHeaders });
     }
     await pool.query(`ALTER TABLE admin_roles ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
     await pool.query('UPDATE admin_roles SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);

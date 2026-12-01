@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -35,29 +35,29 @@ async function ensureCommerceRulesTable() {
     const seeds = [
       {
         rule_type: 'shipping_zone',
-        name: 'Nội thành Hà Nội & TP.HCM',
+        name: 'Ná»™i thÃ nh HÃ  Ná»™i & TP.HCM',
         is_active: true,
         config: {
-          provinces: 'Hà Nội, TP. Hồ Chí Minh',
+          provinces: 'HÃ  Ná»™i, TP. Há»“ ChÃ­ Minh',
           base_fee: 20000,
           free_shipping_threshold: 300000,
-          estimated_days: 'Giao nhanh 2H - 1 ngày',
+          estimated_days: 'Giao nhanh 2H - 1 ngÃ y',
         },
       },
       {
         rule_type: 'shipping_zone',
-        name: 'Các tỉnh thành khác (Toàn quốc)',
+        name: 'CÃ¡c tá»‰nh thÃ nh khÃ¡c (ToÃ n quá»‘c)',
         is_active: true,
         config: {
-          provinces: 'Đà Nẵng, Hải Phòng, Cần Thơ, Bình Dương, Toàn quốc',
+          provinces: 'ÄÃ  Náºµng, Háº£i PhÃ²ng, Cáº§n ThÆ¡, BÃ¬nh DÆ°Æ¡ng, ToÃ n quá»‘c',
           base_fee: 35000,
           free_shipping_threshold: 500000,
-          estimated_days: '2 - 4 ngày làm việc',
+          estimated_days: '2 - 4 ngÃ y lÃ m viá»‡c',
         },
       },
       {
         rule_type: 'flash_sale',
-        name: 'Flash Sale Cuối Tuần - Hạt Dinh Dưỡng',
+        name: 'Flash Sale Cuá»‘i Tuáº§n - Háº¡t Dinh DÆ°á»¡ng',
         is_active: true,
         config: {
           discount_percent: 15,
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     await pool.query(`ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS vendor_id TEXT NOT NULL DEFAULT '';`);
     const body = await request.json();
     if (!body.rule_type || !body.name) {
-      return NextResponse.json({ error: 'Thiếu rule_type hoặc name' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiáº¿u rule_type hoáº·c name' }, { status: 400, headers: corsHeaders });
     }
     const vendorId = typeof body.vendor_id === 'string' ? body.vendor_id.trim() : '';
     const res = await pool.query(
@@ -139,7 +139,7 @@ export async function PUT(request: NextRequest) {
     await ensureCommerceRulesTable();
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ error: 'Thiếu id' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiáº¿u id' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE commerce_rules
@@ -168,7 +168,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ error: 'Thiếu id' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiáº¿u id' }, { status: 400, headers: corsHeaders });
     }
     await pool.query(`ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
     await pool.query(`UPDATE commerce_rules SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, [Number(id)]);

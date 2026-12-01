@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID coupon' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE coupons
@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID coupon' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM coupons WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

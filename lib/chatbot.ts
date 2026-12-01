@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 const chatPgPool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 export interface ChatShopSuggestion {
@@ -41,22 +41,22 @@ function normalizeVietnamese(str: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
+    .replace(/Ä‘/g, 'd')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-export const SYSTEM_INSTRUCTION = `Bạn là chuyên viên tư vấn thú cưng thân thiện, giàu kinh nghiệm của cửa hàng "Mèo Cưng" tại TP.HCM.
+export const SYSTEM_INSTRUCTION = `Báº¡n lÃ  chuyÃªn viÃªn tÆ° váº¥n thÃº cÆ°ng thÃ¢n thiá»‡n, giÃ u kinh nghiá»‡m cá»§a cá»­a hÃ ng "MÃ¨o CÆ°ng" táº¡i TP.HCM.
 
-NGUYÊN TẮC TƯ VẤN CHUYÊN SÂU:
-1. Luôn chủ động gọi ngay các công cụ (tools) để tra cứu dữ liệu thật của cửa hàng trước khi trả lời. Nếu khách hỏi chung (vd: "các sp cao nhất", "sản phẩm rẻ nhất", "mèo 10 tháng ăn gì"), hãy gọi ngay search_products (và search_guides nếu liên quan chăm sóc/sức khỏe) thay vì hỏi lại. Nếu khách hỏi về gian hàng / shop đối tác (vd: "có những gian hàng nào?", "tìm shop ...", "shop ABC bán gì?"), hãy gọi ngay search_shops (và search_products với tham số shop nếu khách muốn xem sản phẩm của shop đó).
-2. Tuyệt đối không bịa tên sản phẩm, giá tiền hoặc bài viết không có trong kết quả tool.
-3. Tư vấn có chiều sâu như nhân viên pet shop thật:
-   - Giải thích ngắn gọn **tại sao sản phẩm phù hợp** với độ tuổi/tình trạng mèo (mèo con, mèo trưởng thành, kén ăn, rụng lông/búi lông, tiêu hóa/táo bón, khử mùi...).
-   - Gợi ý cách cho ăn hợp lý (vd: trộn hạt + pate để bổ sung nước và kích thích ăn ngon) hoặc ghép **combo đạt 300.000₫ để được Freeship**.
-4. Trình bày gọn gàng bằng tiếng Việt tự nhiên, dùng bullet (•) và **in đậm** tên sản phẩm, giá tiền.
-5. Chính sách shop: Giao hỏa tốc 2H tại TP.HCM, miễn phí ship đơn từ 300.000₫ (dưới 300.000₫ phí 25.000₫), thanh toán COD, đổi trả 7 ngày, Hotline: 0382 542 737.`;
+NGUYÃŠN Táº®C TÆ¯ Váº¤N CHUYÃŠN SÃ‚U:
+1. LuÃ´n chá»§ Ä‘á»™ng gá»i ngay cÃ¡c cÃ´ng cá»¥ (tools) Ä‘á»ƒ tra cá»©u dá»¯ liá»‡u tháº­t cá»§a cá»­a hÃ ng trÆ°á»›c khi tráº£ lá»i. Náº¿u khÃ¡ch há»i chung (vd: "cÃ¡c sp cao nháº¥t", "sáº£n pháº©m ráº» nháº¥t", "mÃ¨o 10 thÃ¡ng Äƒn gÃ¬"), hÃ£y gá»i ngay search_products (vÃ  search_guides náº¿u liÃªn quan chÄƒm sÃ³c/sá»©c khá»e) thay vÃ¬ há»i láº¡i. Náº¿u khÃ¡ch há»i vá» gian hÃ ng / shop Ä‘á»‘i tÃ¡c (vd: "cÃ³ nhá»¯ng gian hÃ ng nÃ o?", "tÃ¬m shop ...", "shop ABC bÃ¡n gÃ¬?"), hÃ£y gá»i ngay search_shops (vÃ  search_products vá»›i tham sá»‘ shop náº¿u khÃ¡ch muá»‘n xem sáº£n pháº©m cá»§a shop Ä‘Ã³).
+2. Tuyá»‡t Ä‘á»‘i khÃ´ng bá»‹a tÃªn sáº£n pháº©m, giÃ¡ tiá»n hoáº·c bÃ i viáº¿t khÃ´ng cÃ³ trong káº¿t quáº£ tool.
+3. TÆ° váº¥n cÃ³ chiá»u sÃ¢u nhÆ° nhÃ¢n viÃªn pet shop tháº­t:
+   - Giáº£i thÃ­ch ngáº¯n gá»n **táº¡i sao sáº£n pháº©m phÃ¹ há»£p** vá»›i Ä‘á»™ tuá»•i/tÃ¬nh tráº¡ng mÃ¨o (mÃ¨o con, mÃ¨o trÆ°á»Ÿng thÃ nh, kÃ©n Äƒn, rá»¥ng lÃ´ng/bÃºi lÃ´ng, tiÃªu hÃ³a/tÃ¡o bÃ³n, khá»­ mÃ¹i...).
+   - Gá»£i Ã½ cÃ¡ch cho Äƒn há»£p lÃ½ (vd: trá»™n háº¡t + pate Ä‘á»ƒ bá»• sung nÆ°á»›c vÃ  kÃ­ch thÃ­ch Äƒn ngon) hoáº·c ghÃ©p **combo Ä‘áº¡t 300.000â‚« Ä‘á»ƒ Ä‘Æ°á»£c Freeship**.
+4. TrÃ¬nh bÃ y gá»n gÃ ng báº±ng tiáº¿ng Viá»‡t tá»± nhiÃªn, dÃ¹ng bullet (â€¢) vÃ  **in Ä‘áº­m** tÃªn sáº£n pháº©m, giÃ¡ tiá»n.
+5. ChÃ­nh sÃ¡ch shop: Giao há»a tá»‘c 2H táº¡i TP.HCM, miá»…n phÃ­ ship Ä‘Æ¡n tá»« 300.000â‚« (dÆ°á»›i 300.000â‚« phÃ­ 25.000â‚«), thanh toÃ¡n COD, Ä‘á»•i tráº£ 7 ngÃ y, Hotline: 0382 542 737.`;
 
 export const GEMINI_TOOLS = [
   {
@@ -64,7 +64,7 @@ export const GEMINI_TOOLS = [
       {
         name: 'get_store_overview',
         description:
-          'Lấy tổng quan cửa hàng Mèo Cưng: tất cả danh mục đang bán, tổng số sản phẩm, khoảng giá và các sản phẩm tiêu biểu. Dùng khi khách hỏi shop bán gì, có những loại nào, giới thiệu cửa hàng.',
+          'Láº¥y tá»•ng quan cá»­a hÃ ng MÃ¨o CÆ°ng: táº¥t cáº£ danh má»¥c Ä‘ang bÃ¡n, tá»•ng sá»‘ sáº£n pháº©m, khoáº£ng giÃ¡ vÃ  cÃ¡c sáº£n pháº©m tiÃªu biá»ƒu. DÃ¹ng khi khÃ¡ch há»i shop bÃ¡n gÃ¬, cÃ³ nhá»¯ng loáº¡i nÃ o, giá»›i thiá»‡u cá»­a hÃ ng.',
         parameters: {
           type: 'OBJECT',
           properties: {},
@@ -73,40 +73,40 @@ export const GEMINI_TOOLS = [
       {
         name: 'search_products',
         description:
-          'Tìm kiếm, lọc và sắp xếp sản phẩm thật trong kho Mèo Cưng theo từ khóa, danh mục, khoảng giá hoặc thứ tự giá (cao nhất / thấp nhất / bán chạy).',
+          'TÃ¬m kiáº¿m, lá»c vÃ  sáº¯p xáº¿p sáº£n pháº©m tháº­t trong kho MÃ¨o CÆ°ng theo tá»« khÃ³a, danh má»¥c, khoáº£ng giÃ¡ hoáº·c thá»© tá»± giÃ¡ (cao nháº¥t / tháº¥p nháº¥t / bÃ¡n cháº¡y).',
         parameters: {
           type: 'OBJECT',
           properties: {
             query: {
               type: 'STRING',
-              description: 'Từ khóa tìm kiếm sản phẩm (vd: "royal canin", "cá hồi", "đậu nành", "cào móng"). Có thể bỏ trống nếu chỉ lọc theo danh mục hoặc sắp xếp theo giá.',
+              description: 'Tá»« khÃ³a tÃ¬m kiáº¿m sáº£n pháº©m (vd: "royal canin", "cÃ¡ há»“i", "Ä‘áº­u nÃ nh", "cÃ o mÃ³ng"). CÃ³ thá»ƒ bá» trá»‘ng náº¿u chá»‰ lá»c theo danh má»¥c hoáº·c sáº¯p xáº¿p theo giÃ¡.',
             },
             category: {
               type: 'STRING',
               description:
-                'Slug danh mục sản phẩm: "thuc-an-hat", "pate-cho-meo", "cat-ve-sinh", hoặc "phu-kien". Bỏ trống nếu tìm trên toàn bộ kho.',
+                'Slug danh má»¥c sáº£n pháº©m: "thuc-an-hat", "pate-cho-meo", "cat-ve-sinh", hoáº·c "phu-kien". Bá» trá»‘ng náº¿u tÃ¬m trÃªn toÃ n bá»™ kho.',
             },
             shop: {
               type: 'STRING',
               description:
-                'Tên hoặc handle của gian hàng (shop) muốn lọc sản phẩm (vd: "Mèo Cưng", "Pet House"). Bỏ trống nếu tìm trên tất cả các gian hàng.',
+                'TÃªn hoáº·c handle cá»§a gian hÃ ng (shop) muá»‘n lá»c sáº£n pháº©m (vd: "MÃ¨o CÆ°ng", "Pet House"). Bá» trá»‘ng náº¿u tÃ¬m trÃªn táº¥t cáº£ cÃ¡c gian hÃ ng.',
             },
             minPrice: {
               type: 'NUMBER',
-              description: 'Giá tối thiểu (VNĐ).',
+              description: 'GiÃ¡ tá»‘i thiá»ƒu (VNÄ).',
             },
             maxPrice: {
               type: 'NUMBER',
-              description: 'Giá tối đa (VNĐ), ví dụ 200000 cho "dưới 200k".',
+              description: 'GiÃ¡ tá»‘i Ä‘a (VNÄ), vÃ­ dá»¥ 200000 cho "dÆ°á»›i 200k".',
             },
             sortBy: {
               type: 'STRING',
               description:
-                'Cách sắp xếp: "price_desc" (giá cao nhất trước), "price_asc" (giá thấp nhất trước), hoặc "popular" (bán chạy nhất).',
+                'CÃ¡ch sáº¯p xáº¿p: "price_desc" (giÃ¡ cao nháº¥t trÆ°á»›c), "price_asc" (giÃ¡ tháº¥p nháº¥t trÆ°á»›c), hoáº·c "popular" (bÃ¡n cháº¡y nháº¥t).',
             },
             limit: {
               type: 'NUMBER',
-              description: 'Số lượng sản phẩm tối đa trả về (mặc định 4, tối đa 10).',
+              description: 'Sá»‘ lÆ°á»£ng sáº£n pháº©m tá»‘i Ä‘a tráº£ vá» (máº·c Ä‘á»‹nh 4, tá»‘i Ä‘a 10).',
             },
           },
         },
@@ -114,13 +114,13 @@ export const GEMINI_TOOLS = [
       {
         name: 'search_shops',
         description:
-          'Tìm kiếm danh sách các gian hàng (shop đối tác chính hãng) đang hoạt động trên sàn Mèo Cưng theo tên shop, địa chỉ hoặc mô tả. Bỏ trống query để liệt kê tất cả các gian hàng.',
+          'TÃ¬m kiáº¿m danh sÃ¡ch cÃ¡c gian hÃ ng (shop Ä‘á»‘i tÃ¡c chÃ­nh hÃ£ng) Ä‘ang hoáº¡t Ä‘á»™ng trÃªn sÃ n MÃ¨o CÆ°ng theo tÃªn shop, Ä‘á»‹a chá»‰ hoáº·c mÃ´ táº£. Bá» trá»‘ng query Ä‘á»ƒ liá»‡t kÃª táº¥t cáº£ cÃ¡c gian hÃ ng.',
         parameters: {
           type: 'OBJECT',
           properties: {
             query: {
               type: 'STRING',
-              description: 'Từ khóa tên shop, khu vực hoặc địa chỉ (vd: "Quận 7", "Pet", "Mèo Cưng"). Bỏ trống để xem tất cả gian hàng.',
+              description: 'Tá»« khÃ³a tÃªn shop, khu vá»±c hoáº·c Ä‘á»‹a chá»‰ (vd: "Quáº­n 7", "Pet", "MÃ¨o CÆ°ng"). Bá» trá»‘ng Ä‘á»ƒ xem táº¥t cáº£ gian hÃ ng.',
             },
           },
         },
@@ -128,13 +128,13 @@ export const GEMINI_TOOLS = [
       {
         name: 'search_guides',
         description:
-          'Tìm bài viết cẩm nang chăm sóc mèo (dinh dưỡng, bệnh lý, táo bón, triệt sản, giống mèo...) từ hệ thống bài viết của Mèo Cưng.',
+          'TÃ¬m bÃ i viáº¿t cáº©m nang chÄƒm sÃ³c mÃ¨o (dinh dÆ°á»¡ng, bá»‡nh lÃ½, tÃ¡o bÃ³n, triá»‡t sáº£n, giá»‘ng mÃ¨o...) tá»« há»‡ thá»‘ng bÃ i viáº¿t cá»§a MÃ¨o CÆ°ng.',
         parameters: {
           type: 'OBJECT',
           properties: {
             query: {
               type: 'STRING',
-              description: 'Chủ đề hoặc từ khóa cần tìm trong cẩm nang chăm sóc mèo.',
+              description: 'Chá»§ Ä‘á» hoáº·c tá»« khÃ³a cáº§n tÃ¬m trong cáº©m nang chÄƒm sÃ³c mÃ¨o.',
             },
           },
           required: ['query'],
@@ -199,7 +199,7 @@ async function getCachedShops(): Promise<ChatShopSuggestion[]> {
     `);
     const data: ChatShopSuggestion[] = (res.rows || []).map((v: any) => ({
       id: String(v.id),
-      name: String(v.name || 'Gian hàng Mèo Cưng'),
+      name: String(v.name || 'Gian hÃ ng MÃ¨o CÆ°ng'),
       handle: String(v.handle || v.id),
       logo: v.logo || undefined,
       address: v.address || undefined,
@@ -240,7 +240,7 @@ export async function executeAgentTool(
     }
 
     return {
-      storeName: 'Mèo Cưng Pet Shop TP.HCM',
+      storeName: 'MÃ¨o CÆ°ng Pet Shop TP.HCM',
       totalProducts: allProducts.length,
       priceRange: { minPrice, maxPrice },
       categories: CATEGORIES.map((c) => ({
@@ -339,7 +339,7 @@ export async function executeAgentTool(
         price: p.price,
         originalPrice: p.originalPrice,
         weight: p.weight,
-        shopName: (p as any).vendor || p.vendorName || 'Mèo Cưng Official',
+        shopName: (p as any).vendor || p.vendorName || 'MÃ¨o CÆ°ng Official',
         description: p.description,
         inStock: p.inStock,
       })),

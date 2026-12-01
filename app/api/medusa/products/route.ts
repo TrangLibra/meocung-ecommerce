@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -27,12 +27,12 @@ function formatProductRow(p: any, idx = 0) {
   const titleLower = String(p.name || p.title || '').toLowerCase();
   const catSlug =
     meta.category ||
-    (titleLower.includes('pate') ? 'pate-cho-meo' : titleLower.includes('cat') || titleLower.includes('cát') ? 'cat-ve-sinh' : 'thuc-an-hat');
+    (titleLower.includes('pate') ? 'pate-cho-meo' : titleLower.includes('cat') || titleLower.includes('cÃ¡t') ? 'cat-ve-sinh' : 'thuc-an-hat');
   const catNames: Record<string, string> = {
-    'thuc-an-hat': 'Thức ăn hạt',
-    'pate-cho-meo': 'Pate cho mèo',
-    'cat-ve-sinh': 'Cát vệ sinh',
-    'phu-kien': 'Phụ kiện & Đồ chơi',
+    'thuc-an-hat': 'Thá»©c Äƒn háº¡t',
+    'pate-cho-meo': 'Pate cho mÃ¨o',
+    'cat-ve-sinh': 'CÃ¡t vá»‡ sinh',
+    'phu-kien': 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i',
   };
 
   return {
@@ -43,12 +43,12 @@ function formatProductRow(p: any, idx = 0) {
     originalPrice,
     inventory: Number(meta.inventory ?? 100),
     weight: meta.weight || '1kg',
-    vendor: meta.vendor || 'Mèo Cưng Official',
+    vendor: meta.vendor || 'MÃ¨o CÆ°ng Official',
     vendor_id: meta.vendor_id || 'vendor_meocung_official',
     collection_id: meta.collection_id || '',
     image: p.image || p.thumbnail || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800',
     categorySlug: catSlug,
-    categoryName: meta.categoryName || catNames[catSlug] || 'Thức ăn hạt',
+    categoryName: meta.categoryName || catNames[catSlug] || 'Thá»©c Äƒn háº¡t',
     rating: 5.0,
     soldCount: 50 + idx * 10,
     inStock: Number(meta.inventory ?? 100) > 0,
@@ -111,7 +111,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const name = body.name || body.title;
     if (!name) {
-      return NextResponse.json({ success: false, message: 'Thiếu tên sản phẩm' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, message: 'Thiáº¿u tÃªn sáº£n pháº©m' }, { status: 400, headers: corsHeaders });
     }
 
     const id = body.id || `prod_${Date.now()}`;
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[đĐ]/g, 'd')
+        .replace(/[Ä‘Ä]/g, 'd')
         .replace(/[^a-z0-9]/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '') || 'san-pham';
@@ -132,10 +132,10 @@ export async function POST(request: NextRequest) {
       originalPrice: Number(body.originalPrice ?? Math.round(Number(body.price ?? 150000) * 1.15)),
       inventory: Number(body.inventory ?? 100),
       weight: body.weight || '1kg',
-      vendor: body.vendor || 'Mèo Cưng Official',
+      vendor: body.vendor || 'MÃ¨o CÆ°ng Official',
       vendor_id: body.vendor_id || 'vendor_meocung_official',
       category: body.category || 'thuc-an-hat',
-      categoryName: body.categoryName || 'Thức ăn hạt',
+      categoryName: body.categoryName || 'Thá»©c Äƒn háº¡t',
       collection_id: body.collection_id || '',
       variants: Array.isArray(body.variants) ? body.variants : [],
       attributes: Array.isArray(body.attributes) ? body.attributes : [],
@@ -175,7 +175,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, message: 'Thiếu ID sản phẩm' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, message: 'Thiáº¿u ID sáº£n pháº©m' }, { status: 400, headers: corsHeaders });
     }
 
     const existing = await pool.query('SELECT metadata FROM product WHERE id = $1', [body.id]);
@@ -210,7 +210,7 @@ export async function PUT(request: NextRequest) {
       [body.id, name, image, description, JSON.stringify(newMeta)]
     );
 
-    return NextResponse.json({ success: true, message: 'Đã cập nhật sản phẩm trong Database', metadata: newMeta }, { headers: corsHeaders });
+    return NextResponse.json({ success: true, message: 'ÄÃ£ cáº­p nháº­t sáº£n pháº©m trong Database', metadata: newMeta }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error updating product in PostgreSQL:', err);
     return NextResponse.json({ success: false, message: err.message }, { status: 500, headers: corsHeaders });
@@ -223,11 +223,11 @@ export async function DELETE(request: NextRequest) {
     const id = searchParams.get('id');
 
     if (!id) {
-      return NextResponse.json({ success: false, message: 'Thiếu ID cần xóa' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, message: 'Thiáº¿u ID cáº§n xÃ³a' }, { status: 400, headers: corsHeaders });
     }
 
     await pool.query('UPDATE product SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);
-    return NextResponse.json({ success: true, softDeleted: true, message: 'Đã ẩn (soft delete) sản phẩm khỏi Database' }, { headers: corsHeaders });
+    return NextResponse.json({ success: true, softDeleted: true, message: 'ÄÃ£ áº©n (soft delete) sáº£n pháº©m khá»i Database' }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error deleting product from PostgreSQL:', err);
     return NextResponse.json({ success: false, message: err.message }, { status: 500, headers: corsHeaders });

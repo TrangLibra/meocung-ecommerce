@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import { hashPassword, verifyPassword, type PublicUser } from './auth';
 
 const DEFAULT_NEON_URL =
-  'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+  'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
 
 export interface NeonCustomer {
   id: string;
@@ -55,7 +55,7 @@ function splitHash(combined: string): { salt: string; hash: string } {
 function mapRowToCustomer(row: any): NeonCustomer {
   return {
     id: String(row.id),
-    name: row.name ? String(row.name) : String(row.email || '').split('@')[0] || 'Khách hàng',
+    name: row.name ? String(row.name) : String(row.email || '').split('@')[0] || 'KhÃ¡ch hÃ ng',
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     address: row.address ? String(row.address) : null,
@@ -183,17 +183,17 @@ export async function authenticateNeonUser(
 > {
   const user = await findNeonUserByEmail(email);
   if (!user) {
-    return { ok: false, status: 401, error: 'Email hoặc mật khẩu không chính xác.' };
+    return { ok: false, status: 401, error: 'Email hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c.' };
   }
   if (user.status === 'blocked') {
     return {
       ok: false,
       status: 403,
-      error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
+      error: 'TÃ i khoáº£n cá»§a báº¡n Ä‘Ã£ bá»‹ khÃ³a. Vui lÃ²ng liÃªn há»‡ quáº£n trá»‹ viÃªn.',
     };
   }
   if (!verifyPassword(password, user.password_hash)) {
-    return { ok: false, status: 401, error: 'Email hoặc mật khẩu không chính xác.' };
+    return { ok: false, status: 401, error: 'Email hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c.' };
   }
 
   const pool = getPool();

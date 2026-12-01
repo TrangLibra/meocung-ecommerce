@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 async function getLivePosts() {
@@ -30,9 +30,9 @@ async function getNewsPageConfig() {
   } catch (_) {}
   return {
     badge_text: 'PayloadCMS 3.0 Headless CMS',
-    title: 'Cẩm Nang Chăm Sóc Mèo & Tin Tức Mới',
-    subtitle: 'Tổng hợp 100+ kiến thức dinh dưỡng, cách phòng bệnh và cẩm nang nuôi dưỡng thú cưng chuẩn khoa học từ PayloadCMS',
-    read_more_text: 'Đọc tiếp',
+    title: 'Cáº©m Nang ChÄƒm SÃ³c MÃ¨o & Tin Tá»©c Má»›i',
+    subtitle: 'Tá»•ng há»£p 100+ kiáº¿n thá»©c dinh dÆ°á»¡ng, cÃ¡ch phÃ²ng bá»‡nh vÃ  cáº©m nang nuÃ´i dÆ°á»¡ng thÃº cÆ°ng chuáº©n khoa há»c tá»« PayloadCMS',
+    read_more_text: 'Äá»c tiáº¿p',
     show_banner: true,
     columns_count: 4,
   };

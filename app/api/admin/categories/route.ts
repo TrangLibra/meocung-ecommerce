@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -16,10 +16,10 @@ const corsHeaders = {
 };
 
 const DEFAULT_CATEGORIES = [
-  { id: 'pcat_thucanhat01', name: 'Thức ăn hạt', handle: 'thuc-an-hat', description: 'Hạt dinh dưỡng cao cấp cho mèo mọi lứa tuổi', rank: 0 },
-  { id: 'pcat_patechomeo02', name: 'Pate cho mèo', handle: 'pate-cho-meo', description: 'Pate thơm ngon bổ sung nước và dưỡng chất', rank: 1 },
-  { id: 'pcat_catvesinh03', name: 'Cát vệ sinh', handle: 'cat-ve-sinh', description: 'Cát đậu nành & bentonite vón cục khử mùi', rank: 2 },
-  { id: 'pcat_phukien04', name: 'Phụ kiện & Đồ chơi', handle: 'phu-kien', description: 'Đồ chơi tương tác, bàn cào móng và phụ kiện', rank: 3 },
+  { id: 'pcat_thucanhat01', name: 'Thá»©c Äƒn háº¡t', handle: 'thuc-an-hat', description: 'Háº¡t dinh dÆ°á»¡ng cao cáº¥p cho mÃ¨o má»i lá»©a tuá»•i', rank: 0 },
+  { id: 'pcat_patechomeo02', name: 'Pate cho mÃ¨o', handle: 'pate-cho-meo', description: 'Pate thÆ¡m ngon bá»• sung nÆ°á»›c vÃ  dÆ°á»¡ng cháº¥t', rank: 1 },
+  { id: 'pcat_catvesinh03', name: 'CÃ¡t vá»‡ sinh', handle: 'cat-ve-sinh', description: 'CÃ¡t Ä‘áº­u nÃ nh & bentonite vÃ³n cá»¥c khá»­ mÃ¹i', rank: 2 },
+  { id: 'pcat_phukien04', name: 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i', handle: 'phu-kien', description: 'Äá»“ chÆ¡i tÆ°Æ¡ng tÃ¡c, bÃ n cÃ o mÃ³ng vÃ  phá»¥ kiá»‡n', rank: 3 },
 ];
 
 async function ensureSeedCategories() {
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.name) {
-      return NextResponse.json({ success: false, error: 'Thiếu tên danh mục' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u tÃªn danh má»¥c' }, { status: 400, headers: corsHeaders });
     }
     const id = `pcat_${Date.now()}`;
     const handle =
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[đĐ]/g, 'd')
+        .replace(/[Ä‘Ä]/g, 'd')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
@@ -88,7 +88,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID danh mục' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID danh má»¥c' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE product_category
@@ -113,7 +113,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID danh mục' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID danh má»¥c' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM product_category WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

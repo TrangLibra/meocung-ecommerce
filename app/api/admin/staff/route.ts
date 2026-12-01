@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -41,15 +41,15 @@ export async function POST(request: NextRequest) {
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      return NextResponse.json({ success: false, error: 'Email nhân viên không hợp lệ' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Email nhÃ¢n viÃªn khÃ´ng há»£p lá»‡' }, { status: 400, headers: corsHeaders });
     }
     if (password && password.length < 6) {
-      return NextResponse.json({ success: false, error: 'Mật khẩu phải tối thiểu 6 ký tự' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Máº­t kháº©u pháº£i tá»‘i thiá»ƒu 6 kÃ½ tá»±' }, { status: 400, headers: corsHeaders });
     }
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
     const dup = await pool.query(`SELECT id FROM users WHERE LOWER(email) = $1 AND deleted_at IS NULL LIMIT 1`, [email]);
     if (dup.rows.length > 0) {
-      return NextResponse.json({ success: false, error: `Email ${email} đã tồn tại trong hệ thống!` }, { status: 409, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: `Email ${email} Ä‘Ã£ tá»“n táº¡i trong há»‡ thá»‘ng!` }, { status: 409, headers: corsHeaders });
     }
 
     const salt = crypto.randomBytes(16).toString('hex');
@@ -71,7 +71,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID nhân viên' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID nhÃ¢n viÃªn' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE users
@@ -94,7 +94,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID nhân viên' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID nhÃ¢n viÃªn' }, { status: 400, headers: corsHeaders });
     }
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
     await pool.query('UPDATE users SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);

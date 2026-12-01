@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 async function getApprovedVendors() {
@@ -35,24 +35,24 @@ export default async function ShopsDirectoryPage() {
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider">
             <Store className="w-4 h-4" />
-            <span>Mèo Cưng Marketplace</span>
+            <span>MÃ¨o CÆ°ng Marketplace</span>
           </div>
-          <h1 className="text-2xl sm:text-4xl font-black">Hệ Thống Gian Hàng Đối Tác</h1>
+          <h1 className="text-2xl sm:text-4xl font-black">Há»‡ Thá»‘ng Gian HÃ ng Äá»‘i TÃ¡c</h1>
           <p className="text-xs sm:text-sm opacity-90 max-w-2xl">
-            Khám phá các cửa hàng thú cưng chính hãng, nhà phân phối hạt &amp; phụ kiện uy tín đang bán trên sàn Mèo Cưng.
+            KhÃ¡m phÃ¡ cÃ¡c cá»­a hÃ ng thÃº cÆ°ng chÃ­nh hÃ£ng, nhÃ  phÃ¢n phá»‘i háº¡t &amp; phá»¥ kiá»‡n uy tÃ­n Ä‘ang bÃ¡n trÃªn sÃ n MÃ¨o CÆ°ng.
           </p>
         </div>
         <Link
           href="/kenh-nguoi-ban"
           className="px-5 py-3 rounded-full bg-white text-[#ff7f5c] font-extrabold text-xs shadow-md hover:bg-orange-50 transition self-start md:self-auto shrink-0"
         >
-          🏪 Đăng ký mở Gian hàng →
+          ðŸª ÄÄƒng kÃ½ má»Ÿ Gian hÃ ng â†’
         </Link>
       </div>
 
       {vendors.length === 0 ? (
         <div className="py-16 text-center bg-white rounded-3xl border border-dashed border-gray-200 text-sm text-gray-500">
-          Hiện chưa có gian hàng nào được duyệt.
+          Hiá»‡n chÆ°a cÃ³ gian hÃ ng nÃ o Ä‘Æ°á»£c duyá»‡t.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -82,7 +82,7 @@ export default async function ShopsDirectoryPage() {
                     <div className="pb-1 min-w-0">
                       <h2 className="font-black text-gray-900 text-base truncate">{v.name}</h2>
                       <span className="text-[11px] font-bold text-[#ff7f5c] inline-flex items-center gap-1">
-                        <Package className="w-3 h-3" /> {v.product_count || 0} sản phẩm
+                        <Package className="w-3 h-3" /> {v.product_count || 0} sáº£n pháº©m
                       </span>
                     </div>
                   </div>
@@ -108,7 +108,7 @@ export default async function ShopsDirectoryPage() {
                 </div>
 
                 <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-[#ff7f5c]">
-                  <span>Ghé thăm gian hàng</span>
+                  <span>GhÃ© thÄƒm gian hÃ ng</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </div>

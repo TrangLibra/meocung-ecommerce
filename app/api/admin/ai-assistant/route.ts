@@ -17,7 +17,7 @@ import { createNeonNewsPost, deleteNeonNewsPost, listNeonNewsPosts, updateNeonNe
 const aiPgPool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const CORS_HEADERS = {
@@ -43,7 +43,7 @@ async function callGeminiJson(
   let extraText = '';
   for (const f of files.slice(0, 5)) {
     if (f.textContent) {
-      extraText += `\n\n--- NỘI DUNG FILE: ${f.name} ---\n${f.textContent}\n--- HẾT FILE ---`;
+      extraText += `\n\n--- Ná»˜I DUNG FILE: ${f.name} ---\n${f.textContent}\n--- Háº¾T FILE ---`;
     } else if (f.base64) {
       if (f.mimeType === 'application/pdf' || f.mimeType.startsWith('image/')) {
         parts.push({ inlineData: { mimeType: f.mimeType, data: f.base64 } });
@@ -52,13 +52,13 @@ async function callGeminiJson(
         try {
           const decoded = Buffer.from(f.base64, 'base64').toString('utf8').replace(/<[^>]+>/g, ' ').replace(/[^\x20-\x7E\u00C0-\u1EF9\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
           if (decoded) {
-            extraText += `\n\n--- NỘI DUNG TRÍCH XUẤT TỪ FILE: ${f.name} ---\n${decoded.slice(0, 15000)}\n--- HẾT FILE ---`;
+            extraText += `\n\n--- Ná»˜I DUNG TRÃCH XUáº¤T Tá»ª FILE: ${f.name} ---\n${decoded.slice(0, 15000)}\n--- Háº¾T FILE ---`;
           }
         } catch {}
       }
     }
   }
-  parts.unshift({ text: `${systemPrompt}${extraText}\n\nYêu cầu của ${callerLabel}: ${userMessage}` });
+  parts.unshift({ text: `${systemPrompt}${extraText}\n\nYÃªu cáº§u cá»§a ${callerLabel}: ${userMessage}` });
 
   for (const model of models) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -86,7 +86,7 @@ async function callGeminiJson(
       lastErr = await res.text().catch(() => String(res.status));
     }
   }
-  throw new Error(lastErr || 'Không thể gọi Gemini API.');
+  throw new Error(lastErr || 'KhÃ´ng thá»ƒ gá»i Gemini API.');
 }
 
 export async function POST(request: Request) {
@@ -99,14 +99,14 @@ export async function POST(request: Request) {
     const attachedFiles = Array.isArray(body.files) ? body.files : [];
     const isSeller = body.role === 'seller' && typeof body.vendorId === 'string' && body.vendorId.trim().length > 0;
     const sellerVendorId = isSeller ? body.vendorId.trim() : '';
-    const sellerVendorName = isSeller && typeof body.vendorName === 'string' && body.vendorName.trim() ? body.vendorName.trim() : 'Gian hàng Seller';
+    const sellerVendorName = isSeller && typeof body.vendorName === 'string' && body.vendorName.trim() ? body.vendorName.trim() : 'Gian hÃ ng Seller';
 
     // Fast bulk import OR bulk delete from Excel + matched folder images
     if (excelRows.length > 0) {
       if (!isSeller) {
         return NextResponse.json(
           {
-            reply: '⚠️ Ở mô hình **Sàn thuần (Pure Marketplace)**, chỉ tài khoản **Seller (Kênh Người Bán)** mới được nhập/xóa hàng loạt sản phẩm từ Excel. Admin chỉ duyệt gian hàng, chỉnh hoa hồng và gỡ sản phẩm vi phạm.',
+            reply: 'âš ï¸ á»ž mÃ´ hÃ¬nh **SÃ n thuáº§n (Pure Marketplace)**, chá»‰ tÃ i khoáº£n **Seller (KÃªnh NgÆ°á»i BÃ¡n)** má»›i Ä‘Æ°á»£c nháº­p/xÃ³a hÃ ng loáº¡t sáº£n pháº©m tá»« Excel. Admin chá»‰ duyá»‡t gian hÃ ng, chá»‰nh hoa há»“ng vÃ  gá»¡ sáº£n pháº©m vi pháº¡m.',
             actionExecuted: false,
             actionType: 'forbidden_role',
             refreshTargets: [],
@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         const k = Object.keys(row).find((key) => regex.test(key));
         return k ? row[k] : undefined;
       };
-      const isDeleteIntent = /(xóa|xoa|delete|remove|gỡ|huỷ|hủy)/i.test(message);
+      const isDeleteIntent = /(xÃ³a|xoa|delete|remove|gá»¡|huá»·|há»§y)/i.test(message);
 
       if (isDeleteIntent) {
         const existingProducts = await listNeonProducts().catch(() => []);
@@ -126,8 +126,8 @@ export async function POST(request: Request) {
         const targetSkus = new Set<string>();
         for (const raw of excelRows.slice(0, 200)) {
           if (!raw || typeof raw !== 'object') continue;
-          const n = String(pickField(raw, /ten|tên|name|title|san pham|sản phẩm/i) || '').trim().toLowerCase();
-          const s = String(pickField(raw, /sku|ma|mã/i) || '').trim().toLowerCase();
+          const n = String(pickField(raw, /ten|tÃªn|name|title|san pham|sáº£n pháº©m/i) || '').trim().toLowerCase();
+          const s = String(pickField(raw, /sku|ma|mÃ£/i) || '').trim().toLowerCase();
           if (n) targetNames.add(n);
           if (s) targetSkus.add(s);
         }
@@ -139,23 +139,23 @@ export async function POST(request: Request) {
           if ((pName && targetNames.has(pName)) || (pSku && targetSkus.has(pSku))) {
             await deleteNeonProduct(p.id);
             deletedCount++;
-            deletedItems.push({ name: p.name, sku: p.sku || '', price: p.price, note: 'Đã xóa' });
+            deletedItems.push({ name: p.name, sku: p.sku || '', price: p.price, note: 'ÄÃ£ xÃ³a' });
           }
         }
         if (deletedCount > 0) {
           await recordAdminAuditLog({
-            actor: 'Admin (Trợ lý AI)',
-            action: 'Xóa hàng loạt từ Excel',
-            target: `${deletedCount} sản phẩm`,
-            detail: `Đã xóa ${deletedCount} sản phẩm khớp với file Excel`,
+            actor: 'Admin (Trá»£ lÃ½ AI)',
+            action: 'XÃ³a hÃ ng loáº¡t tá»« Excel',
+            target: `${deletedCount} sáº£n pháº©m`,
+            detail: `ÄÃ£ xÃ³a ${deletedCount} sáº£n pháº©m khá»›p vá»›i file Excel`,
             items: deletedItems,
           }).catch(() => {});
         }
         return NextResponse.json(
           {
             reply: deletedCount > 0
-              ? `🗑️ Đã đọc file Excel và xóa thành công **${deletedCount} sản phẩm** khỏi hệ thống!`
-              : '⚠️ Không tìm thấy sản phẩm nào khớp với file Excel để xóa.',
+              ? `ðŸ—‘ï¸ ÄÃ£ Ä‘á»c file Excel vÃ  xÃ³a thÃ nh cÃ´ng **${deletedCount} sáº£n pháº©m** khá»i há»‡ thá»‘ng!`
+              : 'âš ï¸ KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m nÃ o khá»›p vá»›i file Excel Ä‘á»ƒ xÃ³a.',
             actionExecuted: deletedCount > 0,
             actionType: 'bulk_delete_excel',
             refreshTargets: deletedCount > 0 ? ['products'] : [],
@@ -177,24 +177,24 @@ export async function POST(request: Request) {
       let matchedImgCount = 0;
       for (const raw of excelRows.slice(0, 100)) {
         if (!raw || typeof raw !== 'object') continue;
-        const name = String(pickField(raw, /ten|tên|name|title|san pham|sản phẩm/i) || '').trim();
+        const name = String(pickField(raw, /ten|tÃªn|name|title|san pham|sáº£n pháº©m/i) || '').trim();
         if (!name) continue;
-        const priceRaw = String(pickField(raw, /gia|giá|price/i) || '100000').replace(/[^\d]/g, '');
+        const priceRaw = String(pickField(raw, /gia|giÃ¡|price/i) || '100000').replace(/[^\d]/g, '');
         const price = Number(priceRaw) || 100000;
-        const invRaw = String(pickField(raw, /ton|tồn|kho|inventory|stock|so luong|số lượng/i) || '50').replace(/[^\d]/g, '');
+        const invRaw = String(pickField(raw, /ton|tá»“n|kho|inventory|stock|so luong|sá»‘ lÆ°á»£ng/i) || '50').replace(/[^\d]/g, '');
         const inventory = Number(invRaw) || 50;
-        const weight = String(pickField(raw, /khoi luong|khối lượng|weight|size/i) || '1kg').trim();
-        const sku = String(pickField(raw, /sku|ma|mã/i) || '').trim();
-        const catRaw = String(pickField(raw, /danh muc|danh mục|category|loai|loại/i) || 'thuc-an-hat').trim().toLowerCase();
-        const category = catRaw.includes('pate') ? 'pate-cho-meo' : catRaw.includes('cat') || catRaw.includes('cát') ? 'cat-ve-sinh' : catRaw.includes('phu') || catRaw.includes('phụ') || catRaw.includes('do choi') || catRaw.includes('đồ chơi') ? 'phu-kien' : 'thuc-an-hat';
-        const desc = String(pickField(raw, /mo ta|mô tả|desc/i) || `Sản phẩm ${name} chính hãng Mèo Cưng Pet Shop.`).trim();
-        const directImg = String(pickField(raw, /^(ảnh|anh|hình|hinh|image|img|photo|thumbnail|url ảnh|link ảnh|file ảnh)/i) || '').trim();
+        const weight = String(pickField(raw, /khoi luong|khá»‘i lÆ°á»£ng|weight|size/i) || '1kg').trim();
+        const sku = String(pickField(raw, /sku|ma|mÃ£/i) || '').trim();
+        const catRaw = String(pickField(raw, /danh muc|danh má»¥c|category|loai|loáº¡i/i) || 'thuc-an-hat').trim().toLowerCase();
+        const category = catRaw.includes('pate') ? 'pate-cho-meo' : catRaw.includes('cat') || catRaw.includes('cÃ¡t') ? 'cat-ve-sinh' : catRaw.includes('phu') || catRaw.includes('phá»¥') || catRaw.includes('do choi') || catRaw.includes('Ä‘á»“ chÆ¡i') ? 'phu-kien' : 'thuc-an-hat';
+        const desc = String(pickField(raw, /mo ta|mÃ´ táº£|desc/i) || `Sáº£n pháº©m ${name} chÃ­nh hÃ£ng MÃ¨o CÆ°ng Pet Shop.`).trim();
+        const directImg = String(pickField(raw, /^(áº£nh|anh|hÃ¬nh|hinh|image|img|photo|thumbnail|url áº£nh|link áº£nh|file áº£nh)/i) || '').trim();
         const videoUrl = String(pickField(raw, /^(video|video_url|link video|url video|vd)/i) || '').trim();
         const matchedImg = typeof raw.__matchedImage === 'string' && raw.__matchedImage ? raw.__matchedImage : '';
         if (matchedImg) matchedImgCount++;
         const finalImg = matchedImg || (directImg.startsWith('http') || directImg.startsWith('data:') ? directImg : DEFAULT_CAT_IMGS[category]);
 
-        // Nếu trùng SKU hoặc trùng Tên sản phẩm -> cộng dồn số lượng tồn kho
+        // Náº¿u trÃ¹ng SKU hoáº·c trÃ¹ng TÃªn sáº£n pháº©m -> cá»™ng dá»“n sá»‘ lÆ°á»£ng tá»“n kho
         const duplicate = existingProducts.find((ep) => {
           const sameSku = sku && ep.sku && ep.sku.trim().toLowerCase() === sku.toLowerCase();
           const sameName = ep.name && ep.name.trim().toLowerCase() === name.toLowerCase();
@@ -214,7 +214,7 @@ export async function POST(request: Request) {
             description: desc || duplicate.description,
           });
           duplicate.inventory = updated.inventory;
-          mergedList.push(`${name} (+${inventory} → ${nextInventory})`);
+          mergedList.push(`${name} (+${inventory} â†’ ${nextInventory})`);
           auditItems.push({
             name,
             sku,
@@ -224,7 +224,7 @@ export async function POST(request: Request) {
             inventory: nextInventory,
             image: finalImg,
             description: desc,
-            note: `Cộng dồn tồn kho +${inventory} (tổng ${nextInventory})`,
+            note: `Cá»™ng dá»“n tá»“n kho +${inventory} (tá»•ng ${nextInventory})`,
           });
         } else {
           const created = await upsertNeonProduct({
@@ -249,7 +249,7 @@ export async function POST(request: Request) {
             inventory,
             image: finalImg,
             description: desc,
-            note: `Thêm mới (tồn kho ${inventory})`,
+            note: `ThÃªm má»›i (tá»“n kho ${inventory})`,
           });
         }
       }
@@ -257,23 +257,23 @@ export async function POST(request: Request) {
       const totalAffected = createdList.length + mergedList.length;
       if (totalAffected > 0) {
         await recordAdminAuditLog({
-          actor: 'Admin (Trợ lý AI)',
-          action: 'Nhập Excel sản phẩm',
-          target: `${totalAffected} sản phẩm`,
-          detail: `Thêm mới ${createdList.length} SP, cộng dồn tồn kho ${mergedList.length} SP trùng`,
+          actor: 'Admin (Trá»£ lÃ½ AI)',
+          action: 'Nháº­p Excel sáº£n pháº©m',
+          target: `${totalAffected} sáº£n pháº©m`,
+          detail: `ThÃªm má»›i ${createdList.length} SP, cá»™ng dá»“n tá»“n kho ${mergedList.length} SP trÃ¹ng`,
           items: auditItems,
         }).catch(() => {});
       }
 
       const parts: string[] = [];
-      if (createdList.length > 0) parts.push(`thêm mới **${createdList.length} sản phẩm**`);
-      if (mergedList.length > 0) parts.push(`cộng dồn tồn kho **${mergedList.length} sản phẩm trùng**`);
+      if (createdList.length > 0) parts.push(`thÃªm má»›i **${createdList.length} sáº£n pháº©m**`);
+      if (mergedList.length > 0) parts.push(`cá»™ng dá»“n tá»“n kho **${mergedList.length} sáº£n pháº©m trÃ¹ng**`);
 
       return NextResponse.json(
         {
           reply: totalAffected > 0
-            ? `✅ Đã đọc file Excel: ${parts.join(' và ')}${matchedImgCount > 0 ? ` (tự khớp **${matchedImgCount} ảnh**)` : ''}!`
-            : '⚠️ Không tìm thấy cột tên sản phẩm hợp lệ trong file Excel (hãy đặt cột tên là "Tên sản phẩm" hoặc "name").',
+            ? `âœ… ÄÃ£ Ä‘á»c file Excel: ${parts.join(' vÃ  ')}${matchedImgCount > 0 ? ` (tá»± khá»›p **${matchedImgCount} áº£nh**)` : ''}!`
+            : 'âš ï¸ KhÃ´ng tÃ¬m tháº¥y cá»™t tÃªn sáº£n pháº©m há»£p lá»‡ trong file Excel (hÃ£y Ä‘áº·t cá»™t tÃªn lÃ  "TÃªn sáº£n pháº©m" hoáº·c "name").',
           actionExecuted: totalAffected > 0,
           actionType: 'bulk_import_excel',
           refreshTargets: totalAffected > 0 ? ['products'] : [],
@@ -284,7 +284,7 @@ export async function POST(request: Request) {
 
     if (!message) {
       return NextResponse.json(
-        { error: 'Vui lòng nhập yêu cầu cho Trợ lý AI.' },
+        { error: 'Vui lÃ²ng nháº­p yÃªu cáº§u cho Trá»£ lÃ½ AI.' },
         { status: 400, headers: CORS_HEADERS }
       );
     }
@@ -292,7 +292,7 @@ export async function POST(request: Request) {
     const apiKey = (process.env.ADMIN_GEMINI_API_KEY || process.env.GEMINI_API_KEY || '').trim();
     if (!apiKey) {
       return NextResponse.json(
-        { error: 'Chưa cấu hình ADMIN_GEMINI_API_KEY trên server.' },
+        { error: 'ChÆ°a cáº¥u hÃ¬nh ADMIN_GEMINI_API_KEY trÃªn server.' },
         { status: 500, headers: CORS_HEADERS }
       );
     }
@@ -347,68 +347,68 @@ export async function POST(request: Request) {
         };
 
     const systemPrompt = isSeller
-      ? `Bạn là Trợ lý AI Kênh Người Bán của Gian hàng "${sellerVendorName}" trên sàn TMĐT Mèo Cưng.
-Người đang nhắn tin với bạn CHÍNH LÀ Chủ gian hàng "${sellerVendorName}" (Seller). Bạn có toàn quyền thay Seller thực hiện MỌI thao tác quản lý gian hàng: thêm/sửa/xóa sản phẩm, chỉnh tồn kho, giảm giá theo danh mục, tạo/xóa voucher riêng của shop, tạo/xóa Khu vực giao hàng hoặc Flash Sale của shop, trả lời đánh giá khách hàng, và cập nhật trạng thái đơn hàng của shop.
-Chỉ từ chối khi Seller yêu cầu quyền của Chủ Sàn (duyệt/khóa gian hàng khác, chỉnh % hoa hồng sàn, viết bài tin tức sàn, xóa khách hàng).
-KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
-Dữ liệu hiện tại của shop: ${JSON.stringify(contextSummary)}
+      ? `Báº¡n lÃ  Trá»£ lÃ½ AI KÃªnh NgÆ°á»i BÃ¡n cá»§a Gian hÃ ng "${sellerVendorName}" trÃªn sÃ n TMÄT MÃ¨o CÆ°ng.
+NgÆ°á»i Ä‘ang nháº¯n tin vá»›i báº¡n CHÃNH LÃ€ Chá»§ gian hÃ ng "${sellerVendorName}" (Seller). Báº¡n cÃ³ toÃ n quyá»n thay Seller thá»±c hiá»‡n Má»ŒI thao tÃ¡c quáº£n lÃ½ gian hÃ ng: thÃªm/sá»­a/xÃ³a sáº£n pháº©m, chá»‰nh tá»“n kho, giáº£m giÃ¡ theo danh má»¥c, táº¡o/xÃ³a voucher riÃªng cá»§a shop, táº¡o/xÃ³a Khu vá»±c giao hÃ ng hoáº·c Flash Sale cá»§a shop, tráº£ lá»i Ä‘Ã¡nh giÃ¡ khÃ¡ch hÃ ng, vÃ  cáº­p nháº­t tráº¡ng thÃ¡i Ä‘Æ¡n hÃ ng cá»§a shop.
+Chá»‰ tá»« chá»‘i khi Seller yÃªu cáº§u quyá»n cá»§a Chá»§ SÃ n (duyá»‡t/khÃ³a gian hÃ ng khÃ¡c, chá»‰nh % hoa há»“ng sÃ n, viáº¿t bÃ i tin tá»©c sÃ n, xÃ³a khÃ¡ch hÃ ng).
+KHÃ”NG nháº¯c tá»›i tÃªn ká»¹ thuáº­t nhÆ° Neon, PostgreSQL, database hay tÃªn báº£ng.
+Dá»¯ liá»‡u hiá»‡n táº¡i cá»§a shop: ${JSON.stringify(contextSummary)}
 
-BẮT BUỘC trả về JSON hợp lệ:
+Báº®T BUá»˜C tráº£ vá» JSON há»£p lá»‡:
 {
-  "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
+  "reply": "CÃ¢u tráº£ lá»i ngáº¯n gá»n, rÃµ rÃ ng báº±ng tiáº¿ng Viá»‡t",
   "action": {
     "type": "none" | "create_product" | "update_product" | "delete_product" | "adjust_inventory" | "bulk_discount_category" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "reply_review" | "update_order_status",
     "payload": {}
   }
 }
 
-Quy tắc payload:
-- "create_product": { "name": "Tên SP", "price": number, "inventory": number, "weight": "1kg", "category": "handle danh mục", "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả ngắn" }
-- "update_product": { "name": "Tên SP cần sửa", "price": number (tuỳ chọn), "inventory": number (tuỳ chọn), "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả nếu có" }
-- "delete_product": { "name": "Tên SP cần xóa" }
-- "adjust_inventory": { "name": "Tên SP hoặc SKU", "delta": number, "set_inventory": number }
+Quy táº¯c payload:
+- "create_product": { "name": "TÃªn SP", "price": number, "inventory": number, "weight": "1kg", "category": "handle danh má»¥c", "image": "url áº£nh náº¿u cÃ³", "video_url": "url video náº¿u cÃ³", "description": "mÃ´ táº£ ngáº¯n" }
+- "update_product": { "name": "TÃªn SP cáº§n sá»­a", "price": number (tuá»³ chá»n), "inventory": number (tuá»³ chá»n), "image": "url áº£nh náº¿u cÃ³", "video_url": "url video náº¿u cÃ³", "description": "mÃ´ táº£ náº¿u cÃ³" }
+- "delete_product": { "name": "TÃªn SP cáº§n xÃ³a" }
+- "adjust_inventory": { "name": "TÃªn SP hoáº·c SKU", "delta": number, "set_inventory": number }
 - "bulk_discount_category": { "category": "thuc-an-hat"|"pate-cho-meo"|"cat-ve-sinh"|"phu-kien", "percent": number (1-80) }
-- "create_voucher": { "code": "UPPERCASE", "title": "Tên voucher shop", "type": "percent"|"fixed"|"freeship", "discount_value": number, "min_order": number }
-- "delete_voucher": { "code": "MÃ_VOUCHER" }
-- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "Tên quy tắc", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
-- "delete_commerce_rule": { "name": "Tên khu vực giao hàng hoặc flash sale cần xóa" }
-- "reply_review": { "product_name": "Tên SP hoặc tên khách", "seller_reply": "Nội dung phản hồi lịch sự gửi khách" }
+- "create_voucher": { "code": "UPPERCASE", "title": "TÃªn voucher shop", "type": "percent"|"fixed"|"freeship", "discount_value": number, "min_order": number }
+- "delete_voucher": { "code": "MÃƒ_VOUCHER" }
+- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "TÃªn quy táº¯c", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
+- "delete_commerce_rule": { "name": "TÃªn khu vá»±c giao hÃ ng hoáº·c flash sale cáº§n xÃ³a" }
+- "reply_review": { "product_name": "TÃªn SP hoáº·c tÃªn khÃ¡ch", "seller_reply": "Ná»™i dung pháº£n há»“i lá»‹ch sá»± gá»­i khÃ¡ch" }
 - "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
 - "none": {}`
-      : `Bạn là Trợ lý AI Chủ Sàn (Admin) của sàn TMĐT thuần Marketplace Mèo Cưng.
-Nguyên tắc Pure Marketplace: Bạn có toàn quyền thay Admin thực hiện MỌI thao tác quản trị sàn — duyệt / khóa Gian hàng Seller, chỉnh % hoa hồng sàn, gỡ sản phẩm vi phạm của Seller, tạo/xóa voucher sàn, tạo/xóa Khu vực giao hàng hoặc Flash Sale toàn sàn, quản lý danh mục, viết/sửa/xóa bài cẩm nang, quản lý khách hàng, đơn hàng và thống kê sàn.
-Admin KHÔNG tự đăng bán hay sửa sản phẩm lẻ (việc đó thuộc quyền của Seller).
-KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
-Dữ liệu hiện tại trên sàn: ${JSON.stringify(contextSummary)}
+      : `Báº¡n lÃ  Trá»£ lÃ½ AI Chá»§ SÃ n (Admin) cá»§a sÃ n TMÄT thuáº§n Marketplace MÃ¨o CÆ°ng.
+NguyÃªn táº¯c Pure Marketplace: Báº¡n cÃ³ toÃ n quyá»n thay Admin thá»±c hiá»‡n Má»ŒI thao tÃ¡c quáº£n trá»‹ sÃ n â€” duyá»‡t / khÃ³a Gian hÃ ng Seller, chá»‰nh % hoa há»“ng sÃ n, gá»¡ sáº£n pháº©m vi pháº¡m cá»§a Seller, táº¡o/xÃ³a voucher sÃ n, táº¡o/xÃ³a Khu vá»±c giao hÃ ng hoáº·c Flash Sale toÃ n sÃ n, quáº£n lÃ½ danh má»¥c, viáº¿t/sá»­a/xÃ³a bÃ i cáº©m nang, quáº£n lÃ½ khÃ¡ch hÃ ng, Ä‘Æ¡n hÃ ng vÃ  thá»‘ng kÃª sÃ n.
+Admin KHÃ”NG tá»± Ä‘Äƒng bÃ¡n hay sá»­a sáº£n pháº©m láº» (viá»‡c Ä‘Ã³ thuá»™c quyá»n cá»§a Seller).
+KHÃ”NG nháº¯c tá»›i tÃªn ká»¹ thuáº­t nhÆ° Neon, PostgreSQL, database hay tÃªn báº£ng.
+Dá»¯ liá»‡u hiá»‡n táº¡i trÃªn sÃ n: ${JSON.stringify(contextSummary)}
 
-BẮT BUỘC trả về JSON hợp lệ:
+Báº®T BUá»˜C tráº£ vá» JSON há»£p lá»‡:
 {
-  "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
+  "reply": "CÃ¢u tráº£ lá»i ngáº¯n gá»n, rÃµ rÃ ng báº±ng tiáº¿ng Viá»‡t",
   "action": {
     "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "approve_product" | "delete_product" | "create_voucher" | "delete_voucher" | "create_commerce_rule" | "delete_commerce_rule" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
     "payload": {}
   }
 }
 
-Quy tắc payload:
-      - "approve_vendor": { "name": "Tên gian hàng Seller cần duyệt" }
-- "reject_vendor": { "name": "Tên gian hàng Seller cần tạm khóa/từ chối" }
-- "update_vendor_commission": { "name": "Tên gian hàng Seller", "commission_rate": number (0-50) }
-- "approve_product": { "name": "Tên SP chờ duyệt cần duyệt đăng bán (hoặc 'ALL' để duyệt tất cả SP chờ duyệt)" }
-- "delete_product": { "name": "Tên SP vi phạm cần gỡ khỏi sàn" }
-- "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
-- "delete_voucher": { "code": "MÃ_VOUCHER" }
-- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "Tên quy tắc", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
-- "delete_commerce_rule": { "name": "Tên khu vực giao hàng hoặc flash sale cần xóa" }
-- "create_category": { "name": "Tên danh mục mới", "description": "mô tả ngắn (tuỳ chọn)" }
-- "delete_category": { "name": "Tên danh mục cần xóa" }
+Quy táº¯c payload:
+      - "approve_vendor": { "name": "TÃªn gian hÃ ng Seller cáº§n duyá»‡t" }
+- "reject_vendor": { "name": "TÃªn gian hÃ ng Seller cáº§n táº¡m khÃ³a/tá»« chá»‘i" }
+- "update_vendor_commission": { "name": "TÃªn gian hÃ ng Seller", "commission_rate": number (0-50) }
+- "approve_product": { "name": "TÃªn SP chá» duyá»‡t cáº§n duyá»‡t Ä‘Äƒng bÃ¡n (hoáº·c 'ALL' Ä‘á»ƒ duyá»‡t táº¥t cáº£ SP chá» duyá»‡t)" }
+- "delete_product": { "name": "TÃªn SP vi pháº¡m cáº§n gá»¡ khá»i sÃ n" }
+- "create_voucher": { "code": "UPPERCASE", "title": "TÃªn chÆ°Æ¡ng trÃ¬nh", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 náº¿u freeship), "min_order": number }
+- "delete_voucher": { "code": "MÃƒ_VOUCHER" }
+- "create_commerce_rule": { "rule_type": "shipping_zone"|"flash_sale", "name": "TÃªn quy táº¯c", "config": { "provinces": "...", "base_fee": number, "free_shipping_threshold": number, "discount_percent": number, "target_category": "all" } }
+- "delete_commerce_rule": { "name": "TÃªn khu vá»±c giao hÃ ng hoáº·c flash sale cáº§n xÃ³a" }
+- "create_category": { "name": "TÃªn danh má»¥c má»›i", "description": "mÃ´ táº£ ngáº¯n (tuá»³ chá»n)" }
+- "delete_category": { "name": "TÃªn danh má»¥c cáº§n xÃ³a" }
 - "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
 - "delete_order": { "order_code": "MC..." }
-- "create_customer": { "name": "Tên", "email": "email@...", "phone": "09...", "password": "ít nhất 6 ký tự" }
+- "create_customer": { "name": "TÃªn", "email": "email@...", "phone": "09...", "password": "Ã­t nháº¥t 6 kÃ½ tá»±" }
 - "delete_customer": { "email": "email@..." }
-- "create_post": { "title": "Tiêu đề bài tin tức", "category": "Tin tức"|"Dinh dưỡng"|"Chăm sóc mèo", "excerpt": "Tóm tắt ngắn 1-2 câu", "content": "Nội dung bài viết đầy đủ" }
-- "update_post": { "title": "Tiêu đề bài viết cần sửa", "new_title": "tiêu đề mới (tuỳ chọn)", "excerpt": "tóm tắt mới (tuỳ chọn)", "content": "nội dung mới (tuỳ chọn)", "image": "url ảnh nếu có" }
-- "delete_post": { "title": "Tiêu đề bài viết cần xóa" }
+- "create_post": { "title": "TiÃªu Ä‘á» bÃ i tin tá»©c", "category": "Tin tá»©c"|"Dinh dÆ°á»¡ng"|"ChÄƒm sÃ³c mÃ¨o", "excerpt": "TÃ³m táº¯t ngáº¯n 1-2 cÃ¢u", "content": "Ná»™i dung bÃ i viáº¿t Ä‘áº§y Ä‘á»§" }
+- "update_post": { "title": "TiÃªu Ä‘á» bÃ i viáº¿t cáº§n sá»­a", "new_title": "tiÃªu Ä‘á» má»›i (tuá»³ chá»n)", "excerpt": "tÃ³m táº¯t má»›i (tuá»³ chá»n)", "content": "ná»™i dung má»›i (tuá»³ chá»n)", "image": "url áº£nh náº¿u cÃ³" }
+- "delete_post": { "title": "TiÃªu Ä‘á» bÃ i viáº¿t cáº§n xÃ³a" }
 - "none": {}`;
 
     const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
@@ -418,11 +418,11 @@ Quy tắc payload:
       'phu-kien': 'https://images.unsplash.com/photo-1545249390-6bdfa286032f?w=800&auto=format&fit=crop&q=80',
     };
 
-    const callerLabel = isSeller ? `Chủ gian hàng "${sellerVendorName}" (Seller)` : 'Admin';
+    const callerLabel = isSeller ? `Chá»§ gian hÃ ng "${sellerVendorName}" (Seller)` : 'Admin';
     const aiResult = await callGeminiJson(apiKey, systemPrompt, message, attachedFiles, callerLabel);
     const actionType = aiResult?.action?.type || 'none';
     const payload = aiResult?.action?.payload || {};
-    let reply = String(aiResult?.reply || 'Đã xử lý yêu cầu của bạn.');
+    let reply = String(aiResult?.reply || 'ÄÃ£ xá»­ lÃ½ yÃªu cáº§u cá»§a báº¡n.');
     let actionExecuted = false;
     const refreshTargets: string[] = [];
     let actionLink: { label: string; url: string; tab?: string } | null = null;
@@ -450,9 +450,9 @@ Quy tắc payload:
     ]);
 
     if (isSeller && ADMIN_ONLY_ACTIONS.has(actionType)) {
-      reply = '⚠️ Chức năng này thuộc quyền **Quản trị Sàn (Admin)**, tài khoản Seller không có quyền thực hiện.';
+      reply = 'âš ï¸ Chá»©c nÄƒng nÃ y thuá»™c quyá»n **Quáº£n trá»‹ SÃ n (Admin)**, tÃ i khoáº£n Seller khÃ´ng cÃ³ quyá»n thá»±c hiá»‡n.';
     } else if (!isSeller && SELLER_ONLY_ACTIONS.has(actionType)) {
-      reply = '⚠️ Ở mô hình **Sàn thuần (Pure Marketplace)**, chỉ **Seller** mới được thêm/sửa sản phẩm và tồn kho. Admin chỉ duyệt Gian hàng, chỉnh % hoa hồng và gỡ sản phẩm vi phạm.';
+      reply = 'âš ï¸ á»ž mÃ´ hÃ¬nh **SÃ n thuáº§n (Pure Marketplace)**, chá»‰ **Seller** má»›i Ä‘Æ°á»£c thÃªm/sá»­a sáº£n pháº©m vÃ  tá»“n kho. Admin chá»‰ duyá»‡t Gian hÃ ng, chá»‰nh % hoa há»“ng vÃ  gá»¡ sáº£n pháº©m vi pháº¡m.';
     } else if (actionType === 'approve_vendor' && payload.name) {
       const targetName = String(payload.name).trim().toLowerCase();
       const target = vendorsList.find((v) => (v.name || '').toLowerCase().includes(targetName) || (v.handle || '').toLowerCase().includes(targetName));
@@ -460,9 +460,9 @@ Quy tắc payload:
         await aiPgPool.query(`UPDATE marketplace_vendors SET status = 'approved', updated_at = NOW() WHERE id = $1`, [target.id]);
         actionExecuted = true;
         refreshTargets.push('vendors');
-        reply = `✅ Đã **duyệt** gian hàng **${target.name}** thành công! Shop đã có thể đăng bán sản phẩm trên sàn.`;
+        reply = `âœ… ÄÃ£ **duyá»‡t** gian hÃ ng **${target.name}** thÃ nh cÃ´ng! Shop Ä‘Ã£ cÃ³ thá»ƒ Ä‘Äƒng bÃ¡n sáº£n pháº©m trÃªn sÃ n.`;
       } else {
-        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y gian hÃ ng **${payload.name}** trÃªn há»‡ thá»‘ng.`;
       }
     } else if (actionType === 'reject_vendor' && payload.name) {
       const targetName = String(payload.name).trim().toLowerCase();
@@ -471,9 +471,9 @@ Quy tắc payload:
         await aiPgPool.query(`UPDATE marketplace_vendors SET status = 'suspended', updated_at = NOW() WHERE id = $1`, [target.id]);
         actionExecuted = true;
         refreshTargets.push('vendors');
-        reply = `🚫 Đã **tạm khóa / từ chối** gian hàng **${target.name}**!`;
+        reply = `ðŸš« ÄÃ£ **táº¡m khÃ³a / tá»« chá»‘i** gian hÃ ng **${target.name}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y gian hÃ ng **${payload.name}** trÃªn há»‡ thá»‘ng.`;
       }
     } else if (actionType === 'update_vendor_commission' && payload.name && payload.commission_rate !== undefined) {
       const targetName = String(payload.name).trim().toLowerCase();
@@ -483,21 +483,21 @@ Quy tắc payload:
         await aiPgPool.query(`UPDATE marketplace_vendors SET commission_rate = $1, updated_at = NOW() WHERE id = $2`, [rate, target.id]);
         actionExecuted = true;
         refreshTargets.push('vendors');
-        reply = `✅ Đã cập nhật phí hoa hồng sàn của **${target.name}** thành **${rate}%**!`;
+        reply = `âœ… ÄÃ£ cáº­p nháº­t phÃ­ hoa há»“ng sÃ n cá»§a **${target.name}** thÃ nh **${rate}%**!`;
       } else {
-        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y gian hÃ ng **${payload.name}** trÃªn há»‡ thá»‘ng.`;
       }
     } else if (actionType === 'approve_product' && payload.name) {
       const targetName = String(payload.name).trim();
-      if (targetName.toUpperCase() === 'ALL' || /tất cả|tat ca/i.test(targetName)) {
+      if (targetName.toUpperCase() === 'ALL' || /táº¥t cáº£|tat ca/i.test(targetName)) {
         const resAll = await aiPgPool.query(
           `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND status IN ('proposed', 'draft') RETURNING id`
         );
         actionExecuted = resAll.rows.length > 0;
         refreshTargets.push('products');
         reply = resAll.rows.length > 0
-          ? `✅ Đã duyệt đăng bán **${resAll.rows.length} sản phẩm** đang chờ duyệt lên sàn!`
-          : 'Hiện không có sản phẩm nào đang chờ duyệt.';
+          ? `âœ… ÄÃ£ duyá»‡t Ä‘Äƒng bÃ¡n **${resAll.rows.length} sáº£n pháº©m** Ä‘ang chá» duyá»‡t lÃªn sÃ n!`
+          : 'Hiá»‡n khÃ´ng cÃ³ sáº£n pháº©m nÃ o Ä‘ang chá» duyá»‡t.';
       } else {
         const resOne = await aiPgPool.query(
           `UPDATE product SET status = 'published', updated_at = NOW() WHERE deleted_at IS NULL AND LOWER(title) LIKE LOWER($1) RETURNING id, title`,
@@ -506,15 +506,15 @@ Quy tắc payload:
         if (resOne.rows.length > 0) {
           actionExecuted = true;
           refreshTargets.push('products');
-          reply = `✅ Đã duyệt sản phẩm **${resOne.rows[0].title}** hiển thị lên sàn!`;
+          reply = `âœ… ÄÃ£ duyá»‡t sáº£n pháº©m **${resOne.rows[0].title}** hiá»ƒn thá»‹ lÃªn sÃ n!`;
         } else {
-          reply = `⚠️ Không tìm thấy sản phẩm **${targetName}** đang chờ duyệt.`;
+          reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m **${targetName}** Ä‘ang chá» duyá»‡t.`;
         }
       }
     } else if (actionType === 'create_voucher' && payload.code) {
       const created = await createNeonVoucher({
         code: String(payload.code),
-        title: String(payload.title || `Khuyến mãi ${payload.code}`),
+        title: String(payload.title || `Khuyáº¿n mÃ£i ${payload.code}`),
         type: payload.type === 'fixed' || payload.type === 'freeship' ? payload.type : 'percent',
         discount_value: Number(payload.discount_value) || 0,
         min_order: Number(payload.min_order) || 0,
@@ -523,7 +523,7 @@ Quy tắc payload:
       });
       actionExecuted = true;
       refreshTargets.push('vouchers');
-      reply = `✅ Đã tạo mã **${created.code}** (${created.title})${isSeller ? ` cho shop **${sellerVendorName}**` : ' toàn sàn'} thành công!`;
+      reply = `âœ… ÄÃ£ táº¡o mÃ£ **${created.code}** (${created.title})${isSeller ? ` cho shop **${sellerVendorName}**` : ' toÃ n sÃ n'} thÃ nh cÃ´ng!`;
     } else if (actionType === 'delete_voucher' && payload.code) {
       const target = vouchers.find(
         (v) =>
@@ -534,9 +534,9 @@ Quy tắc payload:
         await deleteNeonVoucher(target.id);
         actionExecuted = true;
         refreshTargets.push('vouchers');
-        reply = `🗑️ Đã xóa mã voucher **${target.code}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a mÃ£ voucher **${target.code}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy mã voucher **${payload.code}**${isSeller ? ' thuộc gian hàng của bạn' : ' trên hệ thống'}.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y mÃ£ voucher **${payload.code}**${isSeller ? ' thuá»™c gian hÃ ng cá»§a báº¡n' : ' trÃªn há»‡ thá»‘ng'}.`;
       }
     } else if (actionType === 'create_commerce_rule' && payload.name) {
       const ruleType = payload.rule_type === 'flash_sale' ? 'flash_sale' : 'shipping_zone';
@@ -547,7 +547,7 @@ Quy tắc payload:
       );
       actionExecuted = true;
       refreshTargets.push('commerce_rules');
-      reply = `✅ Đã tạo ${ruleType === 'flash_sale' ? 'chiến dịch Flash Sale' : 'Khu vực giao hàng'} **${payload.name}** thành công!`;
+      reply = `âœ… ÄÃ£ táº¡o ${ruleType === 'flash_sale' ? 'chiáº¿n dá»‹ch Flash Sale' : 'Khu vá»±c giao hÃ ng'} **${payload.name}** thÃ nh cÃ´ng!`;
     } else if (actionType === 'delete_commerce_rule' && payload.name) {
       const targetName = `%${String(payload.name).trim()}%`;
       const resDel = await aiPgPool.query(
@@ -557,9 +557,9 @@ Quy tắc payload:
       if (resDel.rows.length > 0) {
         actionExecuted = true;
         refreshTargets.push('commerce_rules');
-        reply = `🗑️ Đã xóa quy tắc **${resDel.rows[0].name}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a quy táº¯c **${resDel.rows[0].name}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy quy tắc **${payload.name}**.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y quy táº¯c **${payload.name}**.`;
       }
     } else if (actionType === 'reply_review' && payload.seller_reply) {
       const key = `%${String(payload.product_name || '').trim()}%`;
@@ -577,9 +577,9 @@ Quy tắc payload:
       if (revRes.rows.length > 0) {
         actionExecuted = true;
         refreshTargets.push('reviews');
-        reply = `💬 Đã gửi phản hồi tới khách **${revRes.rows[0].reviewer_name}** (${revRes.rows[0].product_name || 'sản phẩm của shop'})!`;
+        reply = `ðŸ’¬ ÄÃ£ gá»­i pháº£n há»“i tá»›i khÃ¡ch **${revRes.rows[0].reviewer_name}** (${revRes.rows[0].product_name || 'sáº£n pháº©m cá»§a shop'})!`;
       } else {
-        reply = `⚠️ Chưa tìm thấy đánh giá nào phù hợp của shop để trả lời.`;
+        reply = `âš ï¸ ChÆ°a tÃ¬m tháº¥y Ä‘Ã¡nh giÃ¡ nÃ o phÃ¹ há»£p cá»§a shop Ä‘á»ƒ tráº£ lá»i.`;
       }
     } else if (actionType === 'create_product' && payload.name) {
       const cat = String(payload.category || 'thuc-an-hat');
@@ -595,11 +595,11 @@ Quy tắc payload:
         status: 'published',
         image: img,
         video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
-        description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),
+        description: String(payload.description || `Sáº£n pháº©m ${payload.name} chÃ­nh hÃ£ng MÃ¨o CÆ°ng Pet Shop.`),
       });
       actionExecuted = true;
       refreshTargets.push('products');
-      reply = `✅ Đã thêm sản phẩm **${created.name}** (${created.price.toLocaleString('vi-VN')}₫, tồn kho ${created.inventory}) thành công!`;
+      reply = `âœ… ÄÃ£ thÃªm sáº£n pháº©m **${created.name}** (${created.price.toLocaleString('vi-VN')}â‚«, tá»“n kho ${created.inventory}) thÃ nh cÃ´ng!`;
     } else if (actionType === 'update_product' && payload.name) {
       const q = String(payload.name).toLowerCase();
       const target = products.find((p) => p.name.toLowerCase().includes(q));
@@ -616,9 +616,9 @@ Quy tắc payload:
         });
         actionExecuted = true;
         refreshTargets.push('products');
-        reply = `✅ Đã cập nhật sản phẩm **${updated.name}** (giá ${updated.price.toLocaleString('vi-VN')}₫, tồn kho ${updated.inventory}${nextImg ? ', đã cập nhật ảnh' : ''})!`;
+        reply = `âœ… ÄÃ£ cáº­p nháº­t sáº£n pháº©m **${updated.name}** (giÃ¡ ${updated.price.toLocaleString('vi-VN')}â‚«, tá»“n kho ${updated.inventory}${nextImg ? ', Ä‘Ã£ cáº­p nháº­t áº£nh' : ''})!`;
       } else {
-        reply = `⚠️ Không tìm thấy sản phẩm khớp với "${payload.name}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m khá»›p vá»›i "${payload.name}".`;
       }
     } else if (actionType === 'delete_product' && payload.name) {
       const q = String(payload.name).toLowerCase();
@@ -627,9 +627,9 @@ Quy tắc payload:
         await deleteNeonProduct(target.id);
         actionExecuted = true;
         refreshTargets.push('products');
-        reply = `🗑️ Đã xóa sản phẩm **${target.name}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a sáº£n pháº©m **${target.name}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy sản phẩm khớp với "${payload.name}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m khá»›p vá»›i "${payload.name}".`;
       }
     } else if (actionType === 'create_category' && payload.name) {
       const created = await createNeonCategory({
@@ -638,7 +638,7 @@ Quy tắc payload:
       });
       actionExecuted = true;
       refreshTargets.push('categories');
-      reply = `✅ Đã thêm danh mục **${created.name}** thành công!`;
+      reply = `âœ… ÄÃ£ thÃªm danh má»¥c **${created.name}** thÃ nh cÃ´ng!`;
     } else if (actionType === 'delete_category' && payload.name) {
       const q = String(payload.name).toLowerCase();
       const target = categories.find((c) => c.name.toLowerCase().includes(q) || c.handle.toLowerCase().includes(q));
@@ -646,9 +646,9 @@ Quy tắc payload:
         await deleteNeonCategory(target.id);
         actionExecuted = true;
         refreshTargets.push('categories');
-        reply = `🗑️ Đã xóa danh mục **${target.name}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a danh má»¥c **${target.name}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy danh mục khớp với "${payload.name}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y danh má»¥c khá»›p vá»›i "${payload.name}".`;
       }
     } else if (actionType === 'update_order_status' && payload.order_code && payload.status) {
       const codeNorm = String(payload.order_code).replace(/^#/, '').toLowerCase();
@@ -657,24 +657,24 @@ Quy tắc payload:
         await updateNeonOrder(target.id, { status: payload.status as OrderStatus });
         actionExecuted = true;
         refreshTargets.push('orders');
-        reply = `✅ Đã cập nhật đơn **#${target.order_code}** sang trạng thái **${payload.status}**!`;
+        reply = `âœ… ÄÃ£ cáº­p nháº­t Ä‘Æ¡n **#${target.order_code}** sang tráº¡ng thÃ¡i **${payload.status}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy đơn hàng **#${payload.order_code}**.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y Ä‘Æ¡n hÃ ng **#${payload.order_code}**.`;
       }
     } else if (actionType === 'create_customer' && payload.email) {
       const created = await createNeonUser({
-        name: String(payload.name || 'Khách hàng mới'),
+        name: String(payload.name || 'KhÃ¡ch hÃ ng má»›i'),
         email: String(payload.email),
         phone: payload.phone ? String(payload.phone) : undefined,
         password: String(payload.password || '123456'),
       });
       actionExecuted = true;
       refreshTargets.push('customers');
-      reply = `✅ Đã tạo tài khoản khách hàng **${created.name}** (${created.email}) thành công!`;
+      reply = `âœ… ÄÃ£ táº¡o tÃ i khoáº£n khÃ¡ch hÃ ng **${created.name}** (${created.email}) thÃ nh cÃ´ng!`;
     } else if (actionType === 'create_post' && payload.title) {
       const created = await createNeonNewsPost({
         title: String(payload.title),
-        category: payload.category ? String(payload.category) : 'Tin tức',
+        category: payload.category ? String(payload.category) : 'Tin tá»©c',
         excerpt: payload.excerpt ? String(payload.excerpt) : '',
         content: String(payload.content || payload.excerpt || payload.title),
         image: attachedImage || (typeof payload.image === 'string' ? payload.image.trim() : ''),
@@ -682,11 +682,11 @@ Quy tắc payload:
       actionExecuted = true;
       refreshTargets.push('posts');
       actionLink = {
-        label: `Xem bài viết "${created.title}" →`,
+        label: `Xem bÃ i viáº¿t "${created.title}" â†’`,
         url: `https://meocung-ecommerce-atoan.vercel.app/tin-tuc/${created.slug}`,
         tab: 'posts',
       };
-      reply = `✅ Đã viết và đăng bài tin tức **${created.title}**${attachedImage ? ' (kèm hình ảnh bạn gửi)' : ''} thành công!`;
+      reply = `âœ… ÄÃ£ viáº¿t vÃ  Ä‘Äƒng bÃ i tin tá»©c **${created.title}**${attachedImage ? ' (kÃ¨m hÃ¬nh áº£nh báº¡n gá»­i)' : ''} thÃ nh cÃ´ng!`;
     } else if (actionType === 'update_post' && payload.title) {
       const allPosts = await listNeonNewsPosts().catch(() => []);
       const q = String(payload.title).toLowerCase();
@@ -703,14 +703,14 @@ Quy tắc payload:
           actionExecuted = true;
           refreshTargets.push('posts');
           actionLink = {
-            label: `Xem bài viết "${updated.title}" →`,
+            label: `Xem bÃ i viáº¿t "${updated.title}" â†’`,
             url: `https://meocung-ecommerce-atoan.vercel.app/tin-tuc/${updated.slug}`,
             tab: 'posts',
           };
-          reply = `✅ Đã cập nhật bài viết **${updated.title}**${nextImg !== target.image ? ' (đã đổi ảnh đại diện)' : ''} thành công!`;
+          reply = `âœ… ÄÃ£ cáº­p nháº­t bÃ i viáº¿t **${updated.title}**${nextImg !== target.image ? ' (Ä‘Ã£ Ä‘á»•i áº£nh Ä‘áº¡i diá»‡n)' : ''} thÃ nh cÃ´ng!`;
         }
       } else {
-        reply = `⚠️ Không tìm thấy bài viết khớp với "${payload.title}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y bÃ i viáº¿t khá»›p vá»›i "${payload.title}".`;
       }
     } else if (actionType === 'delete_post' && payload.title) {
       const allPosts = await listNeonNewsPosts().catch(() => []);
@@ -720,9 +720,9 @@ Quy tắc payload:
         await deleteNeonNewsPost(target.id);
         actionExecuted = true;
         refreshTargets.push('posts');
-        reply = `🗑️ Đã xóa bài viết **${target.title}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a bÃ i viáº¿t **${target.title}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy bài viết khớp với "${payload.title}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y bÃ i viáº¿t khá»›p vá»›i "${payload.title}".`;
       }
     } else if (actionType === 'adjust_inventory' && payload.name) {
       const q = String(payload.name).toLowerCase();
@@ -734,9 +734,9 @@ Quy tắc payload:
         await upsertNeonProduct({ ...target, inventory: nextInv });
         actionExecuted = true;
         refreshTargets.push('products');
-        reply = `📦 Đã cập nhật tồn kho **${target.name}**: ${target.inventory} → **${nextInv}** sản phẩm!`;
+        reply = `ðŸ“¦ ÄÃ£ cáº­p nháº­t tá»“n kho **${target.name}**: ${target.inventory} â†’ **${nextInv}** sáº£n pháº©m!`;
       } else {
-        reply = `⚠️ Không tìm thấy sản phẩm khớp với "${payload.name}".`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m khá»›p vá»›i "${payload.name}".`;
       }
     } else if (actionType === 'bulk_discount_category' && payload.category && payload.percent) {
       const pct = Math.min(80, Math.max(1, Number(payload.percent) || 10));
@@ -749,8 +749,8 @@ Quy tắc payload:
       actionExecuted = targets.length > 0;
       refreshTargets.push('products');
       reply = targets.length > 0
-        ? `🏷️ Đã giảm giá **${pct}%** cho **${targets.length} sản phẩm** thuộc danh mục **${cat}**!`
-        : `⚠️ Không có sản phẩm nào trong danh mục "${cat}".`;
+        ? `ðŸ·ï¸ ÄÃ£ giáº£m giÃ¡ **${pct}%** cho **${targets.length} sáº£n pháº©m** thuá»™c danh má»¥c **${cat}**!`
+        : `âš ï¸ KhÃ´ng cÃ³ sáº£n pháº©m nÃ o trong danh má»¥c "${cat}".`;
     } else if (actionType === 'delete_order' && payload.order_code) {
       const codeNorm = String(payload.order_code).replace(/^#/, '').toLowerCase();
       const target = orders.find((o) => o.order_code.toLowerCase() === codeNorm);
@@ -758,9 +758,9 @@ Quy tắc payload:
         await deleteNeonOrder(target.id);
         actionExecuted = true;
         refreshTargets.push('orders');
-        reply = `🗑️ Đã xóa đơn hàng **#${target.order_code}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a Ä‘Æ¡n hÃ ng **#${target.order_code}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy đơn hàng **#${payload.order_code}**.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y Ä‘Æ¡n hÃ ng **#${payload.order_code}**.`;
       }
     } else if (actionType === 'delete_customer' && payload.email) {
       const target = customers.find((c) => c.email.toLowerCase() === String(payload.email).toLowerCase());
@@ -768,15 +768,15 @@ Quy tắc payload:
         await deleteNeonUser(target.id);
         actionExecuted = true;
         refreshTargets.push('customers');
-        reply = `🗑️ Đã xóa tài khoản khách hàng **${target.email}**!`;
+        reply = `ðŸ—‘ï¸ ÄÃ£ xÃ³a tÃ i khoáº£n khÃ¡ch hÃ ng **${target.email}**!`;
       } else {
-        reply = `⚠️ Không tìm thấy khách hàng **${payload.email}**.`;
+        reply = `âš ï¸ KhÃ´ng tÃ¬m tháº¥y khÃ¡ch hÃ ng **${payload.email}**.`;
       }
     }
 
     if (actionExecuted) {
       await recordAdminAuditLog({
-        actor: 'Admin (Trợ lý AI)',
+        actor: 'Admin (Trá»£ lÃ½ AI)',
         action: actionType,
         target: String(payload.name || payload.code || payload.order_code || payload.email || ''),
         detail: reply.replace(/\*\*/g, ''),
@@ -802,7 +802,7 @@ Quy tắc payload:
     );
   } catch (err: any) {
     return NextResponse.json(
-      { error: err?.message || 'Trợ lý AI gặp lỗi khi xử lý.' },
+      { error: err?.message || 'Trá»£ lÃ½ AI gáº·p lá»—i khi xá»­ lÃ½.' },
       { status: 500, headers: CORS_HEADERS }
     );
   }

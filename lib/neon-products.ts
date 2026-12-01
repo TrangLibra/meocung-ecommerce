@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 
 const DEFAULT_NEON_URL =
-  'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+  'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
 
 export interface NeonProduct {
   id: string;
@@ -50,8 +50,8 @@ function toSlugHandle(name: string, id: string): string {
   const base = name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/Ä‘/g, 'd')
+    .replace(/Ä/g, 'D')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -66,12 +66,12 @@ function mapProductRow(r: any): NeonProduct {
     r.subtitle ||
       meta.category_name ||
       (cat === 'pate-cho-meo'
-        ? 'Pate & Súp thưởng'
+        ? 'Pate & SÃºp thÆ°á»Ÿng'
         : cat === 'cat-ve-sinh'
-        ? 'Cát vệ sinh & Khử mùi'
+        ? 'CÃ¡t vá»‡ sinh & Khá»­ mÃ¹i'
         : cat === 'phu-kien'
-        ? 'Phụ kiện & Đồ chơi'
-        : 'Thức ăn hạt dinh dưỡng')
+        ? 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i'
+        : 'Thá»©c Äƒn háº¡t dinh dÆ°á»¡ng')
   );
   return {
     id: String(r.id),
@@ -85,7 +85,7 @@ function mapProductRow(r: any): NeonProduct {
     weight: String(meta.weight || (r.weight ? `${r.weight}` : '')),
     actual_weight: String(meta.actual_weight || ''),
     inventory: Number(meta.inventory ?? 50),
-    vendor: String(meta.vendor || 'Mèo Cưng Official'),
+    vendor: String(meta.vendor || 'MÃ¨o CÆ°ng Official'),
     vendor_id: String(meta.vendor_id || ''),
     status: String(r.status || 'published'),
     publish_date: meta.publish_date ? String(meta.publish_date) : null,
@@ -121,13 +121,13 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
   const categoryName =
     input.category_name ||
     (category === 'pate-cho-meo'
-      ? 'Pate & Súp thưởng'
+      ? 'Pate & SÃºp thÆ°á»Ÿng'
       : category === 'cat-ve-sinh'
-      ? 'Cát vệ sinh & Khử mùi'
+      ? 'CÃ¡t vá»‡ sinh & Khá»­ mÃ¹i'
       : category === 'phu-kien'
-      ? 'Phụ kiện & Đồ chơi'
-      : 'Thức ăn hạt dinh dưỡng');
-  const vendor = input.vendor || 'Mèo Cưng Official';
+      ? 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i'
+      : 'Thá»©c Äƒn háº¡t dinh dÆ°á»¡ng');
+  const vendor = input.vendor || 'MÃ¨o CÆ°ng Official';
   const image = input.image || '';
   const description = input.description || '';
   const handle = toSlugHandle(input.name, id);
@@ -227,8 +227,8 @@ export async function createNeonCategory(input: { name: string; description?: st
     input.name
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
+      .replace(/Ä‘/g, 'd')
+      .replace(/Ä/g, 'D')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || `danh-muc-${Date.now()}`;

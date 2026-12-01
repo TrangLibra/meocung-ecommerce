@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 
 const DEFAULT_NEON_URL =
-  'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+  'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
 
 export interface NeonNewsPost {
   id: string;
@@ -35,8 +35,8 @@ function toSlug(title: string): string {
   const base = title
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
+    .replace(/Ä‘/g, 'd')
+    .replace(/Ä/g, 'D')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -71,7 +71,7 @@ function mapPostRow(r: any): NeonNewsPost {
     id: String(r.id),
     title: String(r.title || ''),
     slug: String(r.slug || ''),
-    category: String(r.category || 'Tin tức'),
+    category: String(r.category || 'Tin tá»©c'),
     excerpt: sum,
     summary: sum,
     content: extractTextFromContent(r.content) || sum,
@@ -107,7 +107,7 @@ export async function createNeonNewsPost(input: {
     `INSERT INTO "posts" ("title", "slug", "category", "summary", "cover_image", "status", "_status", "content", "published_at", "created_at", "updated_at")
      VALUES ($1, $2, $3, $4, $5, 'published', 'published', $6::jsonb, now(), now(), now())
      RETURNING *`,
-    [input.title.trim(), slug, input.category || 'Tin tức', summary, coverImage, JSON.stringify(contentJson)]
+    [input.title.trim(), slug, input.category || 'Tin tá»©c', summary, coverImage, JSON.stringify(contentJson)]
   );
   return mapPostRow(rows[0]);
 }

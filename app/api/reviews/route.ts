@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { Pool } from 'pg';
 
 const DEFAULT_NEON_URL =
-  'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+  'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
 
 const globalForRevPg = globalThis as unknown as { __meocungNeonPool?: Pool };
 
@@ -77,7 +77,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       reviews: rows.map((r: any) => ({
         id: String(r.id),
-        reviewer_name: String(r.reviewer_name || 'Khách hàng'),
+        reviewer_name: String(r.reviewer_name || 'KhÃ¡ch hÃ ng'),
         rating: Number(r.rating) || 5,
         comment: String(r.comment || ''),
         product_id: r.product_id ? String(r.product_id) : '',
@@ -99,7 +99,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const reviewer_name = String(body.reviewer_name || 'Khách hàng Mèo Cưng').trim();
+    const reviewer_name = String(body.reviewer_name || 'KhÃ¡ch hÃ ng MÃ¨o CÆ°ng').trim();
     const comment = String(body.comment || '').trim();
     const rating = Math.min(5, Math.max(1, Number(body.rating) || 5));
     const product_id = String(body.product_id || '').trim();
@@ -109,7 +109,7 @@ export async function POST(request: Request) {
     const image_url = String(body.image_url || '').trim();
     const order_code = String(body.order_code || '').trim();
     if (!comment) {
-      return NextResponse.json({ error: 'Vui lòng nhập nội dung đánh giá.' }, { status: 400, headers: CORS_HEADERS });
+      return NextResponse.json({ error: 'Vui lÃ²ng nháº­p ná»™i dung Ä‘Ã¡nh giÃ¡.' }, { status: 400, headers: CORS_HEADERS });
     }
     const pool = getPool();
     await ensureReviewColumns(pool);
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
       { status: 201, headers: CORS_HEADERS }
     );
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Không thể gửi đánh giá.' }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ error: err?.message || 'KhÃ´ng thá»ƒ gá»­i Ä‘Ã¡nh giÃ¡.' }, { status: 500, headers: CORS_HEADERS });
   }
 }
 
@@ -149,7 +149,7 @@ export async function PATCH(request: Request) {
     const id = String(body.id || '').trim();
     const seller_reply = String(body.seller_reply || '').trim();
     if (!id || !seller_reply) {
-      return NextResponse.json({ error: 'Vui lòng nhập nội dung phản hồi.' }, { status: 400, headers: CORS_HEADERS });
+      return NextResponse.json({ error: 'Vui lÃ²ng nháº­p ná»™i dung pháº£n há»“i.' }, { status: 400, headers: CORS_HEADERS });
     }
     const pool = getPool();
     await ensureReviewColumns(pool);
@@ -161,10 +161,10 @@ export async function PATCH(request: Request) {
       [seller_reply, id]
     );
     if (!rows.length) {
-      return NextResponse.json({ error: 'Không tìm thấy đánh giá.' }, { status: 404, headers: CORS_HEADERS });
+      return NextResponse.json({ error: 'KhÃ´ng tÃ¬m tháº¥y Ä‘Ã¡nh giÃ¡.' }, { status: 404, headers: CORS_HEADERS });
     }
     return NextResponse.json({ ok: true, review: rows[0] }, { status: 200, headers: CORS_HEADERS });
   } catch (err: any) {
-    return NextResponse.json({ error: err?.message || 'Không thể gửi phản hồi.' }, { status: 500, headers: CORS_HEADERS });
+    return NextResponse.json({ error: err?.message || 'KhÃ´ng thá»ƒ gá»­i pháº£n há»“i.' }, { status: 500, headers: CORS_HEADERS });
   }
 }

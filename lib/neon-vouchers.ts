@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 
 const DEFAULT_NEON_URL =
-  'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require';
+  'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require';
 
 export type VoucherType = 'percent' | 'fixed' | 'freeship';
 
@@ -175,7 +175,7 @@ export async function createNeonVoucher(input: {
     RETURNING *`,
     [
       code,
-      input.title.trim() || (type === 'freeship' ? 'Miễn phí vận chuyển' : `Khuyến mãi ${code}`),
+      input.title.trim() || (type === 'freeship' ? 'Miá»…n phÃ­ váº­n chuyá»ƒn' : `Khuyáº¿n mÃ£i ${code}`),
       type,
       discountValue,
       minOrder,

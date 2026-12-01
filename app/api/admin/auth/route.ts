@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     if (ssoToken) {
       const [payloadB64, sig] = ssoToken.split('.');
       if (!payloadB64 || !sig) {
-        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+        return NextResponse.json({ error: 'Token Ä‘Äƒng nháº­p nhanh khÃ´ng há»£p lá»‡' }, { status: 401, headers: corsHeaders });
       }
       const secret =
         process.env.AUTH_SECRET ||
@@ -78,22 +78,22 @@ export async function POST(request: NextRequest) {
         'meocung_auth_secret_key_2026_super_secure';
       const expectedSig = crypto.createHmac('sha256', secret).update(payloadB64).digest('base64url');
       if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) {
-        return NextResponse.json({ error: 'Token đăng nhập nhanh không hợp lệ' }, { status: 401, headers: corsHeaders });
+        return NextResponse.json({ error: 'Token Ä‘Äƒng nháº­p nhanh khÃ´ng há»£p lá»‡' }, { status: 401, headers: corsHeaders });
       }
       try {
         const parsed = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
         if (!parsed?.email || !parsed?.exp || Date.now() > Number(parsed.exp)) {
-          return NextResponse.json({ error: 'Phiên đăng nhập nhanh đã hết hạn' }, { status: 401, headers: corsHeaders });
+          return NextResponse.json({ error: 'PhiÃªn Ä‘Äƒng nháº­p nhanh Ä‘Ã£ háº¿t háº¡n' }, { status: 401, headers: corsHeaders });
         }
         email = String(parsed.email).trim().toLowerCase();
         isSsoVerified = true;
       } catch {
-        return NextResponse.json({ error: 'Token đăng nhập nhanh bị lỗi' }, { status: 401, headers: corsHeaders });
+        return NextResponse.json({ error: 'Token Ä‘Äƒng nháº­p nhanh bá»‹ lá»—i' }, { status: 401, headers: corsHeaders });
       }
     }
 
     if (!email || (!isSsoVerified && !password)) {
-      return NextResponse.json({ error: 'Vui lòng nhập Email và Mật khẩu' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Vui lÃ²ng nháº­p Email vÃ  Máº­t kháº©u' }, { status: 400, headers: corsHeaders });
     }
 
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
@@ -105,27 +105,27 @@ export async function POST(request: NextRequest) {
 
     const user = res.rows[0];
     if (!user) {
-      return NextResponse.json({ error: 'Email hoặc mật khẩu không đúng' }, { status: 401, headers: corsHeaders });
+      return NextResponse.json({ error: 'Email hoáº·c máº­t kháº©u khÃ´ng Ä‘Ãºng' }, { status: 401, headers: corsHeaders });
     }
 
     if (user.role === 'customer') {
-      return NextResponse.json({ error: 'Tài khoản khách hàng không có quyền truy cập trang Quản trị' }, { status: 403, headers: corsHeaders });
+      return NextResponse.json({ error: 'TÃ i khoáº£n khÃ¡ch hÃ ng khÃ´ng cÃ³ quyá»n truy cáº­p trang Quáº£n trá»‹' }, { status: 403, headers: corsHeaders });
     }
 
     if (user.lock_until && new Date(user.lock_until).getTime() > Date.now()) {
-      return NextResponse.json({ error: 'Tài khoản đang bị tạm khóa' }, { status: 403, headers: corsHeaders });
+      return NextResponse.json({ error: 'TÃ i khoáº£n Ä‘ang bá»‹ táº¡m khÃ³a' }, { status: 403, headers: corsHeaders });
     }
 
     if (!isSsoVerified && !verifyPassword(password, user.salt, user.hash)) {
-      return NextResponse.json({ error: 'Email hoặc mật khẩu không đúng' }, { status: 401, headers: corsHeaders });
+      return NextResponse.json({ error: 'Email hoáº·c máº­t kháº©u khÃ´ng Ä‘Ãºng' }, { status: 401, headers: corsHeaders });
     }
 
-    let roleName = user.role === 'admin' ? 'Quản trị viên (Super Admin)' : user.role;
+    let roleName = user.role === 'admin' ? 'Quáº£n trá»‹ viÃªn (Super Admin)' : user.role;
     let permissions = user.role === 'admin' ? FULL_PERMISSIONS : null;
     let vendor: any = null;
 
     if (user.role === 'vendor_admin') {
-      roleName = 'Chủ Gian Hàng (Seller)';
+      roleName = 'Chá»§ Gian HÃ ng (Seller)';
       permissions = {
         products: { view: true, create: true, edit: true, delete: true },
         inventory: { view: true, create: true, edit: true, delete: false },
@@ -143,13 +143,13 @@ export async function POST(request: NextRequest) {
         );
         vendor = vRes.rows[0] || null;
         if (!vendor) {
-          return NextResponse.json({ error: 'Không tìm thấy gian hàng liên kết với tài khoản Seller này.' }, { status: 403, headers: corsHeaders });
+          return NextResponse.json({ error: 'KhÃ´ng tÃ¬m tháº¥y gian hÃ ng liÃªn káº¿t vá»›i tÃ i khoáº£n Seller nÃ y.' }, { status: 403, headers: corsHeaders });
         }
         if (vendor.status === 'pending') {
-          return NextResponse.json({ error: 'Gian hàng của bạn đang chờ Super Admin phê duyệt.' }, { status: 403, headers: corsHeaders });
+          return NextResponse.json({ error: 'Gian hÃ ng cá»§a báº¡n Ä‘ang chá» Super Admin phÃª duyá»‡t.' }, { status: 403, headers: corsHeaders });
         }
         if (vendor.status === 'suspended') {
-          return NextResponse.json({ error: 'Gian hàng của bạn hiện đang bị tạm khóa.' }, { status: 403, headers: corsHeaders });
+          return NextResponse.json({ error: 'Gian hÃ ng cá»§a báº¡n hiá»‡n Ä‘ang bá»‹ táº¡m khÃ³a.' }, { status: 403, headers: corsHeaders });
         }
       } catch (_) {}
     }
@@ -185,7 +185,7 @@ export async function POST(request: NextRequest) {
       { headers: corsHeaders }
     );
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Lỗi xác thực' }, { status: 500, headers: corsHeaders });
+    return NextResponse.json({ error: err.message || 'Lá»—i xÃ¡c thá»±c' }, { status: 500, headers: corsHeaders });
   }
 }
 
@@ -198,7 +198,7 @@ export async function PUT(request: NextRequest) {
 
     if (!email || !currentPassword || newPassword.length < 6) {
       return NextResponse.json(
-        { error: 'Vui lòng nhập đúng mật khẩu hiện tại và mật khẩu mới tối thiểu 6 ký tự' },
+        { error: 'Vui lÃ²ng nháº­p Ä‘Ãºng máº­t kháº©u hiá»‡n táº¡i vÃ  máº­t kháº©u má»›i tá»‘i thiá»ƒu 6 kÃ½ tá»±' },
         { status: 400, headers: corsHeaders }
       );
     }
@@ -209,7 +209,7 @@ export async function PUT(request: NextRequest) {
     );
     const user = res.rows[0];
     if (!user || !verifyPassword(currentPassword, user.salt, user.hash)) {
-      return NextResponse.json({ error: 'Mật khẩu hiện tại không đúng' }, { status: 401, headers: corsHeaders });
+      return NextResponse.json({ error: 'Máº­t kháº©u hiá»‡n táº¡i khÃ´ng Ä‘Ãºng' }, { status: 401, headers: corsHeaders });
     }
 
     const nextSalt = crypto.randomBytes(32).toString('hex');
@@ -220,7 +220,7 @@ export async function PUT(request: NextRequest) {
       nextHash,
     ]);
 
-    return NextResponse.json({ success: true, message: 'Đổi mật khẩu thành công' }, { headers: corsHeaders });
+    return NextResponse.json({ success: true, message: 'Äá»•i máº­t kháº©u thÃ nh cÃ´ng' }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
   }
@@ -232,7 +232,7 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json();
     const email = String(body.email || '').trim().toLowerCase();
     if (!email) {
-      return NextResponse.json({ error: 'Thiếu email tài khoản' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiáº¿u email tÃ i khoáº£n' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE users
@@ -252,7 +252,7 @@ export async function PATCH(request: NextRequest) {
       ]
     );
     if (res.rows.length === 0) {
-      return NextResponse.json({ error: 'Không tìm thấy tài khoản' }, { status: 404, headers: corsHeaders });
+      return NextResponse.json({ error: 'KhÃ´ng tÃ¬m tháº¥y tÃ i khoáº£n' }, { status: 404, headers: corsHeaders });
     }
     return NextResponse.json({ success: true, profile: res.rows[0] }, { headers: corsHeaders });
   } catch (err: any) {

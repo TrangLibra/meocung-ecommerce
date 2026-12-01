@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 const pool = new Pool({
   connectionString:
     process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
 });
 
 const corsHeaders = {
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
        VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
        RETURNING *`,
       [
-        body.title || 'Banner mới',
+        body.title || 'Banner má»›i',
         body.image_url || 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=1200',
         body.link_url || '/products',
         body.position || 'home_slider',
@@ -53,7 +53,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID banner' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID banner' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE banners
@@ -78,7 +78,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiếu ID banner' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiáº¿u ID banner' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM banners WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });
