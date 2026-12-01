@@ -133,6 +133,8 @@ export default function CartPage() {
             name: x.item.product.name,
             quantity: x.item.quantity,
             price: x.unitFinal,
+            vendor_id: (x.item.product as any).vendor_id || '',
+            vendor: x.item.product.vendorName || (x.item.product as any).vendor || '',
           })),
           totalPrice: afterDiscount,
           shippingFee,
