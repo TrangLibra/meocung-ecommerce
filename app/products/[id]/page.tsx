@@ -28,7 +28,7 @@ function extractSizeLabel(name: string, weight?: string): string {
   return w || 'Tiêu chuẩn';
 }
 
-function mapNeonToProduct(found: any): Product {
+function mapNeonToProduct(found: any): Product & { vendor_id?: string; vendor?: string } {
   return {
     id: String(found.id),
     name: String(found.name || 'Sản phẩm Mèo Cưng'),
@@ -44,6 +44,8 @@ function mapNeonToProduct(found: any): Product {
     sold: 25,
     inStock: (Number(found.inventory) || 0) > 0,
     tag: found.sku || undefined,
+    vendor_id: found.vendor_id || found.metadata?.vendor_id || undefined,
+    vendor: found.vendor || found.metadata?.vendor || undefined,
     specs: [
       `Mã SKU: ${found.sku || found.id}`,
       `Quy cách / Size: ${found.weight || 'Tiêu chuẩn'}`,
@@ -68,29 +70,33 @@ export default function ProductDetailPage() {
   const params = useParams();
   const idStr = String(params?.id || '');
   const staticProduct = PRODUCTS.find((p) => p.id === idStr) || null;
-  const [product, setProduct] = useState<Product | null>(staticProduct);
+  const [product, setProduct] = useState<(Product & { vendor_id?: string; vendor?: string }) | null>(staticProduct);
+  const [allProducts, setAllProducts] = useState<(Product & { vendor_id?: string; vendor?: string })[]>([]);
   const [sizeVariants, setSizeVariants] = useState<{ size: string; product: Product }[]>([]);
   const [loading, setLoading] = useState(!staticProduct);
   const { addToCart } = useCart();
   const vouchers = useActiveVouchers();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
+  const shopScrollRef = useRef<HTMLDivElement | null>(null);
   const featuredScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    let active = true;
     if (staticProduct) {
       setProduct(staticProduct);
       setSizeVariants([]);
       setLoading(false);
-      return;
+    } else {
+      setLoading(true);
     }
-    let active = true;
-    setLoading(true);
     fetch('/api/admin/products')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
         const list = Array.isArray(data?.products) ? data.products : [];
+        setAllProducts(list.map(mapNeonToProduct));
+        if (staticProduct) return;
         const found = list.find((p: any) => String(p.id) === idStr);
         if (found) {
           const mapped = mapNeonToProduct(found);
@@ -373,48 +379,132 @@ export default function ProductDetailPage() {
         </div>
       </section>
 
-      {/* Các Sản Phẩm Nổi Bật (Carousel có nút < > bo tròn mũi tên cam) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
-            <span>✨</span>
-            <span>Các Sản Phẩm Nổi Bật</span>
-          </h2>
-          <Link href="/products" className="text-xs font-bold text-[#ff7f5c] hover:underline">
-            Xem tất cả →
-          </Link>
-        </div>
-        <div className="relative group">
-          <button
-            type="button"
-            aria-label="Sản phẩm trước"
-            onClick={() => featuredScrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
-            className="absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
-          </button>
+      {/* Sản Phẩm Khác Của Shop & Sản Phẩm Tương Tự Từ Shop Khác */}
+      {(() => {
+        const pool = allProducts.length > 0 ? allProducts : PRODUCTS;
+        const curVendorId = (product as any).vendor_id || '';
+        const curVendorName = ((product as any).vendor || '').toLowerCase();
 
-          <div
-            ref={featuredScrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {PRODUCTS.filter((p) => p.id !== product.id).map((item) => (
-              <div key={item.id} className="w-[220px] sm:w-[250px] shrink-0">
-                <ProductCard product={item} />
-              </div>
-            ))}
-          </div>
+        const sameShopProducts = pool.filter((p: any) => {
+          if (p.id === product.id) return false;
+          if (curVendorId && p.vendor_id) return p.vendor_id === curVendorId;
+          if (curVendorName && p.vendor) return p.vendor.toLowerCase() === curVendorName;
+          return false;
+        });
 
-          <button
-            type="button"
-            aria-label="Sản phẩm tiếp theo"
-            onClick={() => featuredScrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
-            className="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5 stroke-[2.5]" />
-          </button>
-        </div>
-      </section>
+        const otherShopSameCat = pool.filter((p: any) => {
+          if (p.id === product.id) return false;
+          const isSameShop =
+            (curVendorId && p.vendor_id === curVendorId) ||
+            (curVendorName && (p.vendor || '').toLowerCase() === curVendorName);
+          return !isSameShop && p.categorySlug === product.categorySlug;
+        });
+
+        const otherShopFallback = pool.filter((p: any) => {
+          if (p.id === product.id) return false;
+          const isSameShop =
+            (curVendorId && p.vendor_id === curVendorId) ||
+            (curVendorName && (p.vendor || '').toLowerCase() === curVendorName);
+          return !isSameShop && p.categorySlug !== product.categorySlug;
+        });
+
+        const similarOtherShopProducts = [...otherShopSameCat, ...otherShopFallback].slice(0, 12);
+
+        return (
+          <>
+            {sameShopProducts.length > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
+                    <span>🏪</span>
+                    <span>Sản Phẩm Khác Của {(product as any).vendor || 'Shop'}</span>
+                  </h2>
+                  <Link
+                    href={curVendorId ? `/shop/${curVendorId}` : '/shop'}
+                    className="text-xs font-bold text-[#ff7f5c] hover:underline"
+                  >
+                    Xem tất cả của shop →
+                  </Link>
+                </div>
+                <div className="relative group">
+                  <button
+                    type="button"
+                    aria-label="Sản phẩm shop trước"
+                    onClick={() => shopScrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+                    className="absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+                  </button>
+
+                  <div
+                    ref={shopScrollRef}
+                    className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {sameShopProducts.slice(0, 12).map((item) => (
+                      <div key={item.id} className="w-[220px] sm:w-[250px] shrink-0">
+                        <ProductCard product={item} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Sản phẩm shop tiếp theo"
+                    onClick={() => shopScrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+                    className="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5 stroke-[2.5]" />
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {similarOtherShopProducts.length > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
+                    <span>✨</span>
+                    <span>Sản Phẩm Tương Tự Từ Các Shop Khác</span>
+                  </h2>
+                  <Link href="/products" className="text-xs font-bold text-[#ff7f5c] hover:underline">
+                    Xem tất cả →
+                  </Link>
+                </div>
+                <div className="relative group">
+                  <button
+                    type="button"
+                    aria-label="Sản phẩm trước"
+                    onClick={() => featuredScrollRef.current?.scrollBy({ left: -320, behavior: 'smooth' })}
+                    className="absolute -left-3 sm:-left-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5 stroke-[2.5]" />
+                  </button>
+
+                  <div
+                    ref={featuredScrollRef}
+                    className="flex gap-4 sm:gap-5 overflow-x-auto scroll-smooth pb-2 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  >
+                    {similarOtherShopProducts.map((item) => (
+                      <div key={item.id} className="w-[220px] sm:w-[250px] shrink-0">
+                        <ProductCard product={item} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-label="Sản phẩm tiếp theo"
+                    onClick={() => featuredScrollRef.current?.scrollBy({ left: 320, behavior: 'smooth' })}
+                    className="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white border-2 border-[#ff7f5c] text-[#ff7f5c] hover:bg-orange-50 shadow-lg flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5 stroke-[2.5]" />
+                  </button>
+                </div>
+              </section>
+            )}
+          </>
+        );
+      })()}
     </div>
   );
 }
