@@ -592,7 +592,7 @@ Quy tắc payload:
         category: cat,
         vendor: sellerVendorName,
         vendor_id: sellerVendorId,
-        status: 'proposed',
+        status: 'published',
         image: img,
         video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
         description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),

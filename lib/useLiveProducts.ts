@@ -70,13 +70,11 @@ export function useLiveProducts(): Product[] {
     };
 
     fetchLive();
-    const timer = setInterval(fetchLive, 15000);
     const onFocus = () => fetchLive();
     window.addEventListener('focus', onFocus);
 
     return () => {
       active = false;
-      clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
   }, []);

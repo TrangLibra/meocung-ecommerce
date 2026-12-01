@@ -145,8 +145,6 @@ export async function POST(request: NextRequest) {
     const status =
       rawStatus === 'published' || rawStatus === 'rejected' || rawStatus === 'draft' || rawStatus === 'proposed'
         ? rawStatus
-        : metadata.vendor_id && metadata.vendor_id !== 'vendor_meocung_official'
-        ? 'proposed'
         : 'published';
 
     await pool.query(
