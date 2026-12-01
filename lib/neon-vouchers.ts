@@ -175,7 +175,7 @@ export async function createNeonVoucher(input: {
     RETURNING *`,
     [
       code,
-      input.title.trim() || (type === 'freeship' ? 'Miá»…n phÃ­ váº­n chuyá»ƒn' : `Khuyáº¿n mÃ£i ${code}`),
+      input.title.trim() || (type === 'freeship' ? 'Miễn phí vận chuyển' : `Khuyến mãi ${code}`),
       type,
       discountValue,
       minOrder,

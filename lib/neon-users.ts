@@ -55,7 +55,7 @@ function splitHash(combined: string): { salt: string; hash: string } {
 function mapRowToCustomer(row: any): NeonCustomer {
   return {
     id: String(row.id),
-    name: row.name ? String(row.name) : String(row.email || '').split('@')[0] || 'KhÃ¡ch hÃ ng',
+    name: row.name ? String(row.name) : String(row.email || '').split('@')[0] || 'Khách hàng',
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     address: row.address ? String(row.address) : null,
@@ -183,17 +183,17 @@ export async function authenticateNeonUser(
 > {
   const user = await findNeonUserByEmail(email);
   if (!user) {
-    return { ok: false, status: 401, error: 'Email hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c.' };
+    return { ok: false, status: 401, error: 'Email hoặc mật khẩu không chính xác.' };
   }
   if (user.status === 'blocked') {
     return {
       ok: false,
       status: 403,
-      error: 'TÃ i khoáº£n cá»§a báº¡n Ä‘Ã£ bá»‹ khÃ³a. Vui lÃ²ng liÃªn há»‡ quáº£n trá»‹ viÃªn.',
+      error: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.',
     };
   }
   if (!verifyPassword(password, user.password_hash)) {
-    return { ok: false, status: 401, error: 'Email hoáº·c máº­t kháº©u khÃ´ng chÃ­nh xÃ¡c.' };
+    return { ok: false, status: 401, error: 'Email hoặc mật khẩu không chính xác.' };
   }
 
   const pool = getPool();

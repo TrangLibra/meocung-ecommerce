@@ -134,7 +134,7 @@ export async function createNeonOrder(input: {
     {
       time: new Date().toISOString(),
       type: 'created',
-      message: initialStatus === 'draft' ? 'Táº¡o Ä‘Æ¡n hÃ ng nhÃ¡p (Draft Order) tá»« Admin' : 'ÄÆ¡n hÃ ng Ä‘Æ°á»£c táº¡o',
+      message: initialStatus === 'draft' ? 'Tạo đơn hàng nháp (Draft Order) từ Admin' : 'Đơn hàng được tạo',
     },
   ];
   const { rows } = await pool.query(
@@ -227,7 +227,7 @@ export async function updateNeonOrder(
   ) {
     params.push(input.status);
     sets.push(`"order_status" = $${params.length}`);
-    newEvents.push({ time: nowIso, type: 'status', message: `Chuyá»ƒn tráº¡ng thÃ¡i sang: ${input.status}` });
+    newEvents.push({ time: nowIso, type: 'status', message: `Chuyển trạng thái sang: ${input.status}` });
   }
 
   if (input.tracking_code !== undefined) {
@@ -238,7 +238,7 @@ export async function updateNeonOrder(
     params.push(cleanCode);
     sets.push(`"tracking_code" = $${params.length}`);
     if (cleanCode) {
-      newEvents.push({ time: nowIso, type: 'tracking', message: `Cáº­p nháº­t mÃ£ váº­n Ä‘Æ¡n: ${cleanCode}` });
+      newEvents.push({ time: nowIso, type: 'tracking', message: `Cập nhật mã vận đơn: ${cleanCode}` });
     }
   }
 
@@ -247,7 +247,7 @@ export async function updateNeonOrder(
     params.push(cleanNote || null);
     sets.push(`"internal_note" = $${params.length}`);
     if (cleanNote) {
-      newEvents.push({ time: nowIso, type: 'note', message: `Ghi chÃº ná»™i bá»™: ${cleanNote}` });
+      newEvents.push({ time: nowIso, type: 'note', message: `Ghi chú nội bộ: ${cleanNote}` });
     }
   }
 
@@ -315,7 +315,7 @@ export async function cancelNeonOrderByCustomer(
   );
   const existing = rows[0];
   if (!existing) {
-    return { ok: false, status: 404, error: 'KhÃ´ng tÃ¬m tháº¥y Ä‘Æ¡n hÃ ng.' };
+    return { ok: false, status: 404, error: 'Không tìm thấy đơn hàng.' };
   }
 
   const ownsOrder =
@@ -323,7 +323,7 @@ export async function cancelNeonOrderByCustomer(
     (email && existing.customer_email && String(existing.customer_email).toLowerCase() === email);
 
   if (!ownsOrder) {
-    return { ok: false, status: 403, error: 'Báº¡n khÃ´ng cÃ³ quyá»n há»§y Ä‘Æ¡n hÃ ng nÃ y.' };
+    return { ok: false, status: 403, error: 'Bạn không có quyền hủy đơn hàng này.' };
   }
 
   const currentStatus = String(existing.order_status || 'pending');
@@ -331,7 +331,7 @@ export async function cancelNeonOrderByCustomer(
     return {
       ok: false,
       status: 400,
-      error: 'Chá»‰ cÃ³ thá»ƒ há»§y Ä‘Æ¡n hÃ ng á»Ÿ tráº¡ng thÃ¡i Chá» xÃ¡c nháº­n hoáº·c ÄÃ£ xÃ¡c nháº­n.',
+      error: 'Chỉ có thể hủy đơn hàng ở trạng thái Chờ xác nhận hoặc Đã xác nhận.',
     };
   }
 

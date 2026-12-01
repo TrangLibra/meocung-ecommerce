@@ -50,8 +50,8 @@ export async function ensureMarketplaceVendorsTable() {
     await pool.query(
       `INSERT INTO marketplace_vendors (id, name, handle, logo, banner, description, phone, email, address, owner_email, commission_rate, status)
        VALUES
-       ('vendor_meocung_official', 'MÃ¨o CÆ°ng Official Mall', 'meo-cung-official', 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300', 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=1200', 'Gian hÃ ng chÃ­nh hÃ£ng cá»§a há»‡ thá»‘ng MÃ¨o CÆ°ng Pet Shop.', '0382542737', 'official@meocung.vn', '123 Cáº§u Giáº¥y, HÃ  Ná»™i', 'admin@gmail.com', 0, 'approved'),
-       ('vendor_royal_pet', 'Royal Pet Nutrition Store', 'royal-pet-nutrition', 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=300', 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=1200', 'ChuyÃªn phÃ¢n phá»‘i háº¡t dinh dÆ°á»¡ng vÃ  pate nháº­p kháº©u cho mÃ¨o.', '0909112233', 'royalpet@meocung.vn', 'Quáº­n 3, TP. Há»“ ChÃ­ Minh', 'seller@meocung.vn', 5, 'approved')
+       ('vendor_meocung_official', 'Mèo Cưng Official Mall', 'meo-cung-official', 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300', 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=1200', 'Gian hàng chính hãng của hệ thống Mèo Cưng Pet Shop.', '0382542737', 'official@meocung.vn', '123 Cầu Giấy, Hà Nội', 'admin@gmail.com', 0, 'approved'),
+       ('vendor_royal_pet', 'Royal Pet Nutrition Store', 'royal-pet-nutrition', 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=300', 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=1200', 'Chuyên phân phối hạt dinh dưỡng và pate nhập khẩu cho mèo.', '0909112233', 'royalpet@meocung.vn', 'Quận 3, TP. Hồ Chí Minh', 'seller@meocung.vn', 5, 'approved')
        ON CONFLICT (id) DO NOTHING`
     );
   }
@@ -63,7 +63,7 @@ function slugifyHandle(input: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[Ä‘Ä]/g, 'd')
+    .replace(/[đĐ]/g, 'd')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || `shop-${Date.now().toString().slice(-5)}`;
 }
@@ -127,23 +127,23 @@ export async function POST(request: NextRequest) {
     const password = String(body.password || '');
 
     if (!name || !ownerEmail) {
-      return NextResponse.json({ error: 'Vui lÃ²ng nháº­p TÃªn gian hÃ ng vÃ  Email chá»§ shop' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Vui lòng nhập Tên gian hàng và Email chủ shop' }, { status: 400, headers: corsHeaders });
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     if (!emailRegex.test(ownerEmail)) {
-      return NextResponse.json({ error: 'Äá»‹nh dáº¡ng Email khÃ´ng há»£p lá»‡ (VD: ten@gmail.com)' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Định dạng Email không hợp lệ (VD: ten@gmail.com)' }, { status: 400, headers: corsHeaders });
     }
 
     const phoneRegex = /^(0|\+84)[35789][0-9]{8}$/;
     if (!phone || !phoneRegex.test(phone)) {
-      return NextResponse.json({ error: 'Sá»‘ Ä‘iá»‡n thoáº¡i khÃ´ng há»£p lá»‡ (pháº£i lÃ  SÄT Viá»‡t Nam 10 sá»‘, VD: 0901234567)' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Số điện thoại không hợp lệ (phải là SĐT Việt Nam 10 số, VD: 0901234567)' }, { status: 400, headers: corsHeaders });
     }
 
     const isSameLoggedInUser = Boolean(sessionUser && sessionUser.email.trim().toLowerCase() === ownerEmail);
 
     if (!isSameLoggedInUser && (password.length < 6 || !/[a-zA-Z]/.test(password) || !/[0-9]/.test(password))) {
-      return NextResponse.json({ error: 'Máº­t kháº©u pháº£i tá»« 6 kÃ½ tá»± trá»Ÿ lÃªn, gá»“m cáº£ chá»¯ vÃ  sá»‘' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Mật khẩu phải từ 6 ký tự trở lên, gồm cả chữ và số' }, { status: 400, headers: corsHeaders });
     }
 
     const dupVendor = await pool.query(
@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
       [ownerEmail]
     );
     if (dupVendor.rows.length > 0) {
-      return NextResponse.json({ error: `Email ${ownerEmail} Ä‘Ã£ Ä‘Äƒng kÃ½ gian hÃ ng "${dupVendor.rows[0].name}" rá»“i!` }, { status: 409, headers: corsHeaders });
+      return NextResponse.json({ error: `Email ${ownerEmail} đã đăng ký gian hàng "${dupVendor.rows[0].name}" rồi!` }, { status: 409, headers: corsHeaders });
     }
 
     if (!isSameLoggedInUser) {
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
       );
       if (dupUser.rows.length > 0) {
         return NextResponse.json(
-          { error: `Email ${ownerEmail} Ä‘Ã£ cÃ³ tÃ i khoáº£n MÃ¨o CÆ°ng! Vui lÃ²ng Ä‘Äƒng nháº­p báº±ng tÃ i khoáº£n nÃ y rá»“i má»Ÿ Shop.` },
+          { error: `Email ${ownerEmail} đã có tài khoản Mèo Cưng! Vui lòng đăng nhập bằng tài khoản này rồi mở Shop.` },
           { status: 409, headers: corsHeaders }
         );
       }
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
       } else {
         await pool.query(
           `INSERT INTO users (email, role, vendor_id, salt, hash, full_name, phone, job_title, login_attempts, created_at, updated_at)
-           VALUES ($1, 'vendor_admin', $2, $3, $4, $5, $6, 'Chá»§ Gian HÃ ng (Seller)', 0, NOW(), NOW())`,
+           VALUES ($1, 'vendor_admin', $2, $3, $4, $5, $6, 'Chủ Gian Hàng (Seller)', 0, NOW(), NOW())`,
           [ownerEmail, id, salt, hash, name, body.phone || '']
         );
       }
@@ -244,7 +244,7 @@ export async function PUT(request: NextRequest) {
     await ensureMarketplaceVendorsTable();
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ error: 'Thiáº¿u ID gian hÃ ng' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiếu ID gian hàng' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE marketplace_vendors
@@ -283,7 +283,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ error: 'Thiáº¿u ID gian hÃ ng' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ error: 'Thiếu ID gian hàng' }, { status: 400, headers: corsHeaders });
     }
     await pool.query(`UPDATE marketplace_vendors SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, [id]);
     return NextResponse.json({ success: true, softDeleted: true }, { headers: corsHeaders });

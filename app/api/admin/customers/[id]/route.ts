@@ -1,92 +1,74 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { Pool } from 'pg';
+import { NextResponse } from 'next/server';
+import { deleteNeonUser, updateNeonUser } from '@/lib/neon-users';
 
-export const dynamic = 'force-dynamic';
-
-const pool = new Pool({
-  connectionString:
-    process.env.DATABASE_URL ||
-    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
-});
-
-const corsHeaders = {
+const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
 export async function OPTIONS() {
-  return NextResponse.json({}, { headers: corsHeaders });
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
-export async function GET() {
-  try {
-    const res = await pool.query('SELECT * FROM coupons ORDER BY id DESC');
-    return NextResponse.json({ coupons: res.rows }, { headers: corsHeaders });
-  } catch (err: any) {
-    return NextResponse.json({ coupons: [], error: err.message }, { status: 500, headers: corsHeaders });
-  }
-}
-
-export async function POST(request: NextRequest) {
+export async function PATCH(
+  request: Request,
+  { params }: { params: { id: string } }
+) {
   try {
     const body = await request.json();
-    const res = await pool.query(
-      `INSERT INTO coupons (code, discount_percent, min_order_value, is_active, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       RETURNING *`,
-      [
-        String(body.code || 'MEOCUNG').toUpperCase().trim(),
-        Number(body.discount_percent || 10),
-        Number(body.min_order_value || 0),
-        body.is_active !== false,
-      ]
-    );
-    return NextResponse.json({ success: true, coupon: res.rows[0] }, { status: 201, headers: corsHeaders });
+    if (typeof body.password === 'string' && body.password.length > 0 && body.password.length < 6) {
+      return NextResponse.json(
+        { error: 'Mật khẩu mới phải có ít nhất 6 ký tự.' },
+        { status: 400, headers: CORS_HEADERS }
+      );
+    }
+
+    const updated = await updateNeonUser(params.id, {
+      name: typeof body.name === 'string' ? body.name : undefined,
+      email: typeof body.email === 'string' ? body.email : undefined,
+      phone: body.phone !== undefined ? body.phone : undefined,
+      status:
+        body.status === 'active' || body.status === 'blocked' ? body.status : undefined,
+      password: typeof body.password === 'string' && body.password ? body.password : undefined,
+    });
+
+    if (!updated) {
+      return NextResponse.json(
+        { error: 'Không tìm thấy tài khoản.' },
+        { status: 404, headers: CORS_HEADERS }
+      );
+    }
+
+    return NextResponse.json({ user: updated }, { status: 200, headers: CORS_HEADERS });
   } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
+    if (err?.message === 'EMAIL_ALREADY_EXISTS') {
+      return NextResponse.json(
+        { error: 'Email này đã được sử dụng bởi tài khoản khác.' },
+        { status: 409, headers: CORS_HEADERS }
+      );
+    }
+    return NextResponse.json(
+      { error: 'Không thể cập nhật tài khoản.' },
+      { status: 500, headers: CORS_HEADERS }
+    );
   }
 }
 
-export async function PUT(request: NextRequest) {
+export async function DELETE(
+  _request: Request,
+  { params }: { params: { id: string } }
+) {
   try {
-    const body = await request.json();
-    if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
-    }
-    const res = await pool.query(
-      `UPDATE coupons
-       SET code = COALESCE($2, code),
-           discount_percent = COALESCE($3, discount_percent),
-           min_order_value = COALESCE($4, min_order_value),
-           is_active = COALESCE($5, is_active),
-           updated_at = NOW()
-       WHERE id = $1
-       RETURNING *`,
-      [
-        body.id,
-        body.code ? String(body.code).toUpperCase().trim() : null,
-        body.discount_percent !== undefined ? Number(body.discount_percent) : null,
-        body.min_order_value !== undefined ? Number(body.min_order_value) : null,
-        body.is_active,
-      ]
+    const deleted = await deleteNeonUser(params.id);
+    return NextResponse.json(
+      { id: params.id, deleted },
+      { status: 200, headers: CORS_HEADERS }
     );
-    return NextResponse.json({ success: true, coupon: res.rows[0] }, { headers: corsHeaders });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
-  }
-}
-
-export async function DELETE(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-    if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
-    }
-    await pool.query('DELETE FROM coupons WHERE id = $1', [id]);
-    return NextResponse.json({ success: true }, { headers: corsHeaders });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500, headers: corsHeaders });
+  } catch {
+    return NextResponse.json(
+      { error: 'Không thể xóa tài khoản.' },
+      { status: 500, headers: CORS_HEADERS }
+    );
   }
 }

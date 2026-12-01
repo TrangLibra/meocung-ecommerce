@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
        VALUES ($1, $2, $3, $4, NOW(), NOW())
        RETURNING *`,
       [
-        body.reviewer_name || 'KhÃ¡ch hÃ ng',
+        body.reviewer_name || 'Khách hàng',
         Number(body.rating || 5),
         body.comment || '',
         body.is_approved !== false,
@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID Ä‘Ã¡nh giÃ¡' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID đánh giá' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE reviews
@@ -76,7 +76,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID Ä‘Ã¡nh giÃ¡' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID đánh giá' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM reviews WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

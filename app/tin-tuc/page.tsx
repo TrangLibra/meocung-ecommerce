@@ -30,9 +30,9 @@ async function getNewsPageConfig() {
   } catch (_) {}
   return {
     badge_text: 'PayloadCMS 3.0 Headless CMS',
-    title: 'Cáº©m Nang ChÄƒm SÃ³c MÃ¨o & Tin Tá»©c Má»›i',
-    subtitle: 'Tá»•ng há»£p 100+ kiáº¿n thá»©c dinh dÆ°á»¡ng, cÃ¡ch phÃ²ng bá»‡nh vÃ  cáº©m nang nuÃ´i dÆ°á»¡ng thÃº cÆ°ng chuáº©n khoa há»c tá»« PayloadCMS',
-    read_more_text: 'Äá»c tiáº¿p',
+    title: 'Cẩm Nang Chăm Sóc Mèo & Tin Tức Mới',
+    subtitle: 'Tổng hợp 100+ kiến thức dinh dưỡng, cách phòng bệnh và cẩm nang nuôi dưỡng thú cưng chuẩn khoa học từ PayloadCMS',
+    read_more_text: 'Đọc tiếp',
     show_banner: true,
     columns_count: 4,
   };

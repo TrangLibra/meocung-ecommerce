@@ -21,8 +21,8 @@ async function ensureSeedCollections() {
     await pool.query(
       `INSERT INTO product_collection (id, title, handle, created_at, updated_at)
        VALUES
-         ('pcol_bestseller01', 'Sáº£n Pháº©m BÃ¡n Cháº¡y Nháº¥t', 'ban-chay', NOW(), NOW()),
-         ('pcol_combo02', 'Combo Tiáº¿t Kiá»‡m Cho MÃ¨o', 'combo-tiet-kiem', NOW(), NOW())
+         ('pcol_bestseller01', 'Sản Phẩm Bán Chạy Nhất', 'ban-chay', NOW(), NOW()),
+         ('pcol_combo02', 'Combo Tiết Kiệm Cho Mèo', 'combo-tiet-kiem', NOW(), NOW())
        ON CONFLICT (id) DO NOTHING`
     );
   }
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.title) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u tÃªn bá»™ sÆ°u táº­p' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu tên bộ sưu tập' }, { status: 400, headers: corsHeaders });
     }
     const id = `pcol_${Date.now()}`;
     const handle =
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[Ä‘Ä]/g, 'd')
+        .replace(/[đĐ]/g, 'd')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
 
@@ -80,7 +80,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID bá»™ sÆ°u táº­p' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID bộ sưu tập' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE product_collection
@@ -102,7 +102,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID bá»™ sÆ°u táº­p' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID bộ sưu tập' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM product_collection WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

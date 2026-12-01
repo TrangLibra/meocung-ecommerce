@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID coupon' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE coupons
@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID coupon' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID coupon' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM coupons WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

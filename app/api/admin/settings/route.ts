@@ -16,10 +16,10 @@ const corsHeaders = {
 };
 
 const DEFAULT_SETTINGS = {
-  store_name: 'MÃ¨o CÆ°ng Pet Shop',
+  store_name: 'Mèo Cưng Pet Shop',
   support_email: 'hotro@meocung.vn',
   support_hotline: '0382 542 737',
-  warehouse_address: '123 Cáº§u Giáº¥y, HÃ  Ná»™i',
+  warehouse_address: '123 Cầu Giấy, Hà Nội',
   currency: 'VND',
   tax_percent: 0,
   low_stock_threshold: 10,
@@ -30,23 +30,23 @@ const DEFAULT_SETTINGS = {
   bank_account_name: 'MEO CUNG PET SHOP',
   notify_new_order_email: true,
   auto_confirm_order: false,
-  // CÃ i Ä‘áº·t chi tiáº¿t Äáº·t hÃ ng & Checkout
+  // Cài đặt chi tiết Đặt hàng & Checkout
   order_prefix: 'MC-',
   min_order_value: 50000,
   max_cod_amount: 5000000,
   auto_cancel_unpaid_hours: 24,
   allow_guest_checkout: true,
-  // CÃ i Ä‘áº·t ÄÃ³ng gÃ³i & Váº­n chuyá»ƒn máº·c Ä‘á»‹nh
+  // Cài đặt Đóng gói & Vận chuyển mặc định
   default_shipping_carrier: 'GHN',
   default_package_weight_g: 500,
   free_ship_global_threshold: 300000,
   enable_express_2h: true,
-  // CÃ i Ä‘áº·t SEO, Báº£o trÃ¬ & Giao diá»‡n há»‡ thá»‘ng
-  meta_title_suffix: ' | MÃ¨o CÆ°ng Pet Shop',
+  // Cài đặt SEO, Bảo trì & Giao diện hệ thống
+  meta_title_suffix: ' | Mèo Cưng Pet Shop',
   items_per_page: 20,
   enable_ai_chatbot: true,
   maintenance_mode: false,
-  maintenance_message: 'Há»‡ thá»‘ng Ä‘ang báº£o trÃ¬ nÃ¢ng cáº¥p Ä‘á»‹nh ká»³, quÃ½ khÃ¡ch vui lÃ²ng quay láº¡i sau Ã­t phÃºt!',
+  maintenance_message: 'Hệ thống đang bảo trì nâng cấp định kỳ, quý khách vui lòng quay lại sau ít phút!',
 };
 
 let tableReady = false;

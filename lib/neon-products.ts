@@ -50,8 +50,8 @@ function toSlugHandle(name: string, id: string): string {
   const base = name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/Ä‘/g, 'd')
-    .replace(/Ä/g, 'D')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
@@ -66,12 +66,12 @@ function mapProductRow(r: any): NeonProduct {
     r.subtitle ||
       meta.category_name ||
       (cat === 'pate-cho-meo'
-        ? 'Pate & SÃºp thÆ°á»Ÿng'
+        ? 'Pate & Súp thưởng'
         : cat === 'cat-ve-sinh'
-        ? 'CÃ¡t vá»‡ sinh & Khá»­ mÃ¹i'
+        ? 'Cát vệ sinh & Khử mùi'
         : cat === 'phu-kien'
-        ? 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i'
-        : 'Thá»©c Äƒn háº¡t dinh dÆ°á»¡ng')
+        ? 'Phụ kiện & Đồ chơi'
+        : 'Thức ăn hạt dinh dưỡng')
   );
   return {
     id: String(r.id),
@@ -85,7 +85,7 @@ function mapProductRow(r: any): NeonProduct {
     weight: String(meta.weight || (r.weight ? `${r.weight}` : '')),
     actual_weight: String(meta.actual_weight || ''),
     inventory: Number(meta.inventory ?? 50),
-    vendor: String(meta.vendor || 'MÃ¨o CÆ°ng Official'),
+    vendor: String(meta.vendor || 'Mèo Cưng Official'),
     vendor_id: String(meta.vendor_id || ''),
     status: String(r.status || 'published'),
     publish_date: meta.publish_date ? String(meta.publish_date) : null,
@@ -121,13 +121,13 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
   const categoryName =
     input.category_name ||
     (category === 'pate-cho-meo'
-      ? 'Pate & SÃºp thÆ°á»Ÿng'
+      ? 'Pate & Súp thưởng'
       : category === 'cat-ve-sinh'
-      ? 'CÃ¡t vá»‡ sinh & Khá»­ mÃ¹i'
+      ? 'Cát vệ sinh & Khử mùi'
       : category === 'phu-kien'
-      ? 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i'
-      : 'Thá»©c Äƒn háº¡t dinh dÆ°á»¡ng');
-  const vendor = input.vendor || 'MÃ¨o CÆ°ng Official';
+      ? 'Phụ kiện & Đồ chơi'
+      : 'Thức ăn hạt dinh dưỡng');
+  const vendor = input.vendor || 'Mèo Cưng Official';
   const image = input.image || '';
   const description = input.description || '';
   const handle = toSlugHandle(input.name, id);
@@ -227,8 +227,8 @@ export async function createNeonCategory(input: { name: string; description?: st
     input.name
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      .replace(/Ä‘/g, 'd')
-      .replace(/Ä/g, 'D')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '') || `danh-muc-${Date.now()}`;

@@ -15,8 +15,8 @@ export default buildConfig({
     {
       slug: 'products',
       labels: {
-        singular: 'Sáº£n pháº©m MÃ¨o',
-        plural: 'Danh sÃ¡ch Sáº£n pháº©m MÃ¨o',
+        singular: 'Sản phẩm Mèo',
+        plural: 'Danh sách Sản phẩm Mèo',
       },
       admin: {
         useAsTitle: 'name',
@@ -25,41 +25,41 @@ export default buildConfig({
         {
           name: 'name',
           type: 'text',
-          label: 'TÃªn sáº£n pháº©m',
+          label: 'Tên sản phẩm',
           required: true,
         },
         {
           name: 'price',
           type: 'number',
-          label: 'GiÃ¡ bÃ¡n (VNÄ)',
+          label: 'Giá bán (VNĐ)',
           required: true,
         },
         {
           name: 'category',
           type: 'select',
-          label: 'Danh má»¥c',
+          label: 'Danh mục',
           options: [
-            { label: 'Thá»©c Äƒn háº¡t', value: 'thuc-an-hat' },
-            { label: 'Pate cho mÃ¨o', value: 'pate-cho-meo' },
-            { label: 'CÃ¡t vá»‡ sinh', value: 'cat-ve-sinh' },
-            { label: 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i', value: 'phu-kien' },
+            { label: 'Thức ăn hạt', value: 'thuc-an-hat' },
+            { label: 'Pate cho mèo', value: 'pate-cho-meo' },
+            { label: 'Cát vệ sinh', value: 'cat-ve-sinh' },
+            { label: 'Phụ kiện & Đồ chơi', value: 'phu-kien' },
           ],
           required: true,
         },
         {
           name: 'image',
           type: 'text',
-          label: 'URL HÃ¬nh áº£nh',
+          label: 'URL Hình ảnh',
         },
         {
           name: 'weight',
           type: 'text',
-          label: 'Quy cÃ¡ch / Trá»ng lÆ°á»£ng',
+          label: 'Quy cách / Trọng lượng',
         },
         {
           name: 'inStock',
           type: 'checkbox',
-          label: 'CÃ²n hÃ ng',
+          label: 'Còn hàng',
           defaultValue: true,
         },
       ],
@@ -67,8 +67,8 @@ export default buildConfig({
     {
       slug: 'posts',
       labels: {
-        singular: 'BÃ i viáº¿t Cáº©m nang',
-        plural: 'Cáº©m nang ChÄƒm sÃ³c MÃ¨o',
+        singular: 'Bài viết Cẩm nang',
+        plural: 'Cẩm nang Chăm sóc Mèo',
       },
       admin: {
         useAsTitle: 'title',
@@ -77,24 +77,24 @@ export default buildConfig({
         {
           name: 'title',
           type: 'text',
-          label: 'TiÃªu Ä‘á» bÃ i viáº¿t',
+          label: 'Tiêu đề bài viết',
           required: true,
         },
         {
           name: 'slug',
           type: 'text',
-          label: 'ÄÆ°á»ng dáº«n (Slug)',
+          label: 'Đường dẫn (Slug)',
           required: true,
         },
         {
           name: 'category',
           type: 'text',
-          label: 'ChuyÃªn má»¥c',
+          label: 'Chuyên mục',
         },
         {
           name: 'summary',
           type: 'textarea',
-          label: 'TÃ³m táº¯t bÃ i viáº¿t',
+          label: 'Tóm tắt bài viết',
         },
       ],
     },

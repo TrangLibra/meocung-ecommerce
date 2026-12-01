@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
        VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
        RETURNING *`,
       [
-        body.title || 'Banner má»›i',
+        body.title || 'Banner mới',
         body.image_url || 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?w=1200',
         body.link_url || '/products',
         body.position || 'home_slider',
@@ -53,7 +53,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
     if (!body.id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID banner' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID banner' }, { status: 400, headers: corsHeaders });
     }
     const res = await pool.query(
       `UPDATE banners
@@ -78,7 +78,7 @@ export async function DELETE(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
-      return NextResponse.json({ success: false, error: 'Thiáº¿u ID banner' }, { status: 400, headers: corsHeaders });
+      return NextResponse.json({ success: false, error: 'Thiếu ID banner' }, { status: 400, headers: corsHeaders });
     }
     await pool.query('DELETE FROM banners WHERE id = $1', [id]);
     return NextResponse.json({ success: true }, { headers: corsHeaders });

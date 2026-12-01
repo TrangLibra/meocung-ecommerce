@@ -60,10 +60,10 @@ async function getSellerProductsDirect(): Promise<Product[]> {
       LIMIT 60
     `);
     const catNames: Record<string, string> = {
-      'thuc-an-hat': 'Thá»©c Äƒn háº¡t',
-      'pate-cho-meo': 'Pate cho mÃ¨o',
-      'cat-ve-sinh': 'CÃ¡t vá»‡ sinh',
-      'phu-kien': 'Phá»¥ kiá»‡n & Äá»“ chÆ¡i',
+      'thuc-an-hat': 'Thức ăn hạt',
+      'pate-cho-meo': 'Pate cho mèo',
+      'cat-ve-sinh': 'Cát vệ sinh',
+      'phu-kien': 'Phụ kiện & Đồ chơi',
     };
     return (res.rows || []).map((p: any, idx: number) => {
       const meta = p.metadata || {};
@@ -71,18 +71,18 @@ async function getSellerProductsDirect(): Promise<Product[]> {
       const catSlug = meta.category || 'thuc-an-hat';
       return {
         id: String(p.id),
-        name: String(p.name || 'Sáº£n pháº©m'),
+        name: String(p.name || 'Sản phẩm'),
         slug: String(p.slug || `san-pham-${p.id}`),
         price,
         originalPrice: Number(meta.originalPrice ?? Math.round(price * 1.15)),
         inventory: Number(meta.inventory ?? 50),
         weight: String(meta.weight || '1kg'),
-        vendorName: String(meta.vendor || 'Gian hÃ ng Ä‘á»‘i tÃ¡c'),
-        vendor: String(meta.vendor || 'Gian hÃ ng Ä‘á»‘i tÃ¡c'),
+        vendorName: String(meta.vendor || 'Gian hàng đối tác'),
+        vendor: String(meta.vendor || 'Gian hàng đối tác'),
         vendor_id: String(meta.vendor_id || ''),
         image: String(p.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800'),
         categorySlug: catSlug,
-        categoryName: String(meta.categoryName || meta.category_name || catNames[catSlug] || 'Thá»©c Äƒn háº¡t'),
+        categoryName: String(meta.categoryName || meta.category_name || catNames[catSlug] || 'Thức ăn hạt'),
         rating: 5.0,
         soldCount: 50 + idx * 5,
         inStock: Number(meta.inventory ?? 50) > 0,
@@ -105,13 +105,13 @@ export default async function HomePage() {
   ]);
 
   const initialBanner = {
-    badge: homeCfg?.hero_badge || banners[0]?.badge || 'ðŸ¾ MÃ¨o CÆ°ng Pet Shop TP.HCM',
-    title: homeCfg?.hero_title || banners[0]?.title || 'Thá»©c Ä‚n & Cáº©m Nang ChÄƒm SÃ³c MÃ¨o CÆ°ng HoÃ n Háº£o',
+    badge: homeCfg?.hero_badge || banners[0]?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
+    title: homeCfg?.hero_title || banners[0]?.title || 'Thức Ăn & Cẩm Nang Chăm Sóc Mèo Cưng Hoàn Hảo',
     subtitle:
       homeCfg?.hero_subtitle ||
       banners[0]?.subtitle ||
-      'Cung cáº¥p cÃ¡c dÃ²ng thá»©c Äƒn háº¡t, pate thÆ¡m ngon, cÃ¡t vá»‡ sinh cao cáº¥p vÃ  toÃ n bá»™ kiáº¿n thá»©c nuÃ´i dÆ°á»¡ng mÃ¨o chuáº©n khoa há»c cho cÃ¡c "sen"!',
-    buttonText: homeCfg?.hero_btn_text || banners[0]?.buttonText || 'KhÃ¡m phÃ¡ sáº£n pháº©m',
+      'Cung cấp các dòng thức ăn hạt, pate thơm ngon, cát vệ sinh cao cấp và toàn bộ kiến thức nuôi dưỡng mèo chuẩn khoa học cho các "sen"!',
+    buttonText: homeCfg?.hero_btn_text || banners[0]?.buttonText || 'Khám phá sản phẩm',
     buttonLink: homeCfg?.hero_btn_link || banners[0]?.buttonLink || '/products',
     hotline: homeCfg?.hotline || banners[0]?.hotline || '0382 542 737',
   };
