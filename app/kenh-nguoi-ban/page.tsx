@@ -41,9 +41,11 @@ export default function SellerOnboardingPage() {
   const [openingPortal, setOpeningPortal] = useState(false);
 
   const portalUrl =
-    typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
+    typeof window !== 'undefined' && window.location.hostname.includes('atoan')
+      ? 'https://meocung-medusa-atoan.vercel.app'
+      : typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
       ? 'https://meocung-medusa-git-dev-trang-tranglibras-projects.vercel.app'
-      : 'https://meocung-medusa-tranglibras-projects.vercel.app';
+      : 'https://meocung-medusa-sigma.vercel.app';
 
   const openSellerPortal = async () => {
     if (!user?.email) {
@@ -263,7 +265,7 @@ export default function SellerOnboardingPage() {
               disabled={openingPortal}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
             >
-              <span>{openingPortal ? '⏳ Đang đăng nhập Seller Portal...' : '🔐 Đi tới Seller Portal'}</span>
+              <span>{openingPortal ? '⏳ Đang đăng nhập bảng quản trị...' : '🚀 Vào Bảng Quản Trị Seller'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
