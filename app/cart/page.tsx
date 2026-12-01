@@ -47,29 +47,61 @@ export default function CartPage() {
   }, [user]);
 
   const vouchers = useActiveVouchers();
+  const [selectedPlatformVoucherId, setSelectedPlatformVoucherId] = useState<string>('');
+  const [selectedShopVoucherId, setSelectedShopVoucherId] = useState<string>('');
+  const [selectedFreeshipVoucherId, setSelectedFreeshipVoucherId] = useState<string>('');
 
-  // Tính giá gốc sản phẩm và số tiền giảm từ voucher đang bật
+  // Tách voucher theo 3 nhóm: Mã Sàn (1), Mã Shop (1), Mã Freeship (1)
+  const platformVouchers = vouchers.filter((v: any) => !v.vendor_id && v.type !== 'freeship');
+  const cartVendorIds = new Set(cart.map((i) => String((i.product as any).vendor_id || '')).filter(Boolean));
+  const shopVouchers = vouchers.filter((v: any) => Boolean(v.vendor_id) && v.type !== 'freeship' && (cartVendorIds.size === 0 || cartVendorIds.has(String(v.vendor_id))));
+  const freeshipVouchers = vouchers.filter((v: any) => v.type === 'freeship');
+
+  const selectedPlatformVoucher = platformVouchers.find((v: any) => String(v.id) === selectedPlatformVoucherId) || null;
+  const selectedShopVoucher = shopVouchers.find((v: any) => String(v.id) === selectedShopVoucherId) || null;
+  const selectedFreeshipVoucher = freeshipVouchers.find((v: any) => String(v.id) === selectedFreeshipVoucherId) || null;
+
+  // Tính giá gốc sản phẩm
   const cartBreakdown = cart.map((item) => {
-    const catalogProd = PRODUCTS.find((p) => p.id === item.product.id);
-    const baseProduct = catalogProd ? { ...item.product, price: catalogProd.price } : item.product;
-    const disc = getProductDiscount(baseProduct, vouchers);
+    const baseProduct = item.product;
     return {
       item,
       unitOriginal: baseProduct.price,
-      unitFinal: disc.finalPrice,
+      unitFinal: baseProduct.price,
       lineOriginal: baseProduct.price * item.quantity,
-      lineDiscount: (baseProduct.price - disc.finalPrice) * item.quantity,
-      voucherCode: disc.voucherCode,
+      lineDiscount: 0,
+      voucherCode: '',
     };
   });
 
   const originalSubtotal = cartBreakdown.reduce((sum, x) => sum + x.lineOriginal, 0);
-  const voucherDiscount = cartBreakdown.reduce((sum, x) => sum + x.lineDiscount, 0);
-  const appliedCodes = Array.from(
-    new Set(cartBreakdown.map((x) => x.voucherCode).filter(Boolean))
-  ) as string[];
+
+  const calcVoucherAmount = (v: any, baseAmount: number) => {
+    if (!v || baseAmount <= 0 || baseAmount < (Number(v.min_order) || 0)) return 0;
+    if (v.type === 'percent') return Math.round((baseAmount * (Number(v.discount_value) || 0)) / 100);
+    if (v.type === 'fixed') return Math.min(baseAmount, Number(v.discount_value) || 0);
+    return 0;
+  };
+
+  const platformDiscount = calcVoucherAmount(selectedPlatformVoucher, originalSubtotal);
+  const shopBaseAmount = selectedShopVoucher
+    ? cart
+        .filter((i) => String((i.product as any).vendor_id || '') === String((selectedShopVoucher as any).vendor_id || ''))
+        .reduce((s, i) => s + i.product.price * i.quantity, 0) || originalSubtotal
+    : 0;
+  const shopDiscount = calcVoucherAmount(selectedShopVoucher, shopBaseAmount);
+
+  const voucherDiscount = Math.min(originalSubtotal, platformDiscount + shopDiscount);
+  const appliedCodes = [
+    selectedPlatformVoucher?.code,
+    selectedShopVoucher?.code,
+    selectedFreeshipVoucher?.code,
+  ].filter(Boolean) as string[];
   const afterDiscount = Math.max(0, originalSubtotal - voucherDiscount);
-  const shippingFee = afterDiscount >= 300000 || afterDiscount === 0 ? 0 : 25000;
+  const freeshipApplied = Boolean(
+    selectedFreeshipVoucher && afterDiscount >= (Number((selectedFreeshipVoucher as any).min_order) || 0)
+  );
+  const shippingFee = freeshipApplied || afterDiscount >= 300000 || afterDiscount === 0 ? 0 : 25000;
   const grandTotal = afterDiscount + shippingFee;
 
   const handleCheckout = async (e: React.FormEvent) => {
@@ -399,23 +431,114 @@ export default function CartPage() {
               )}
             </div>
 
+            {/* 3-Slot Marketplace Voucher Picker (1 Sàn + 1 Shop + 1 Freeship) */}
+            {(platformVouchers.length > 0 || shopVouchers.length > 0 || freeshipVouchers.length > 0) && (
+              <div className="pt-3 border-t border-gray-100 space-y-2.5">
+                <div className="text-xs font-bold text-gray-800 flex items-center justify-between">
+                  <span>🎟️ Áp dụng Voucher</span>
+                  <span className="text-[10px] font-semibold text-gray-400">Tối đa 1 Sàn + 1 Shop + 1 Freeship</span>
+                </div>
+
+                {platformVouchers.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-orange-600 uppercase">Voucher của Sàn (chọn 1):</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {platformVouchers.map((v: any) => {
+                        const active = String(v.id) === selectedPlatformVoucherId;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setSelectedPlatformVoucherId(active ? '' : String(v.id))}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              active
+                                ? 'bg-[#ff7f5c] text-white border-[#ff7f5c]'
+                                : 'bg-orange-50/70 text-gray-700 border-orange-200 hover:border-[#ff7f5c]'
+                            }`}
+                          >
+                            {v.code} (-{v.type === 'percent' ? `${v.discount_value}%` : `${Number(v.discount_value).toLocaleString('vi-VN')}₫`})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {shopVouchers.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-purple-600 uppercase">🏬 Voucher của Shop (chọn 1):</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {shopVouchers.map((v: any) => {
+                        const active = String(v.id) === selectedShopVoucherId;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setSelectedShopVoucherId(active ? '' : String(v.id))}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              active
+                                ? 'bg-purple-600 text-white border-purple-600'
+                                : 'bg-purple-50/70 text-gray-700 border-purple-200 hover:border-purple-500'
+                            }`}
+                          >
+                            {v.code} ({v.vendor_name || 'Shop'} -{v.type === 'percent' ? `${v.discount_value}%` : `${Number(v.discount_value).toLocaleString('vi-VN')}₫`})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {freeshipVouchers.length > 0 && (
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-emerald-600 uppercase">🚚 Mã Freeship (chọn 1):</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {freeshipVouchers.map((v: any) => {
+                        const active = String(v.id) === selectedFreeshipVoucherId;
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setSelectedFreeshipVoucherId(active ? '' : String(v.id))}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                              active
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-emerald-50/70 text-gray-700 border-emerald-200 hover:border-emerald-500'
+                            }`}
+                          >
+                            {v.code} (Freeship)
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Price Breakdown */}
             <div className="pt-3 border-t border-gray-100 space-y-2 text-xs">
               <div className="flex justify-between text-gray-600">
                 <span>Tạm tính:</span>
                 <span>{originalSubtotal.toLocaleString('vi-VN')}₫</span>
               </div>
-              {voucherDiscount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-bold">
-                  <span>
-                    Giảm giá voucher{appliedCodes.length > 0 ? ` (${appliedCodes.join(', ')})` : ''}:
-                  </span>
-                  <span>-{voucherDiscount.toLocaleString('vi-VN')}₫</span>
+              {platformDiscount > 0 && (
+                <div className="flex justify-between text-orange-600 font-bold">
+                  <span>Giảm giá Sàn ({selectedPlatformVoucher?.code}):</span>
+                  <span>-{platformDiscount.toLocaleString('vi-VN')}₫</span>
+                </div>
+              )}
+              {shopDiscount > 0 && (
+                <div className="flex justify-between text-purple-600 font-bold">
+                  <span>Giảm giá Shop ({selectedShopVoucher?.code}):</span>
+                  <span>-{shopDiscount.toLocaleString('vi-VN')}₫</span>
                 </div>
               )}
               <div className="flex justify-between text-gray-600">
                 <span>Phí giao hàng (TP.HCM):</span>
-                <span>{shippingFee === 0 ? 'Miễn phí' : `${shippingFee.toLocaleString('vi-VN')}₫`}</span>
+                <span className={freeshipApplied ? 'text-emerald-600 font-bold' : ''}>
+                  {shippingFee === 0 ? (freeshipApplied ? `Miễn phí (${selectedFreeshipVoucher?.code})` : 'Miễn phí') : `${shippingFee.toLocaleString('vi-VN')}₫`}
+                </span>
               </div>
               <div className="flex justify-between text-sm font-black text-gray-900 pt-2 border-t border-gray-100">
                 <span>Tổng thanh toán:</span>
