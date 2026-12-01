@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { Pool } from 'pg';
 import { createNeonVoucher, deleteNeonVoucher, listNeonVouchers } from '@/lib/neon-vouchers';
 import {
   listNeonProducts,
@@ -12,6 +13,12 @@ import { listNeonOrders, updateNeonOrder, deleteNeonOrder, type OrderStatus } fr
 import { createNeonUser, listNeonUsers, deleteNeonUser } from '@/lib/neon-users';
 import { recordAdminAuditLog } from '@/lib/neon-audit-logs';
 import { createNeonNewsPost, deleteNeonNewsPost, listNeonNewsPosts, updateNeonNewsPost } from '@/lib/neon-posts';
+
+const aiPgPool = new Pool({
+  connectionString:
+    process.env.DATABASE_URL ||
+    'postgresql://neondb_owner:npg_X7DysxtaILK5@ep-hidden-morning-bigw8w9g-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require',
+});
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -89,9 +96,23 @@ export async function POST(request: Request) {
     const attachedVideo = typeof body.video === 'string' ? body.video.trim() : '';
     const excelRows = Array.isArray(body.excelRows) ? body.excelRows : [];
     const attachedFiles = Array.isArray(body.files) ? body.files : [];
+    const isSeller = body.role === 'seller' && typeof body.vendorId === 'string' && body.vendorId.trim().length > 0;
+    const sellerVendorId = isSeller ? body.vendorId.trim() : '';
+    const sellerVendorName = isSeller && typeof body.vendorName === 'string' && body.vendorName.trim() ? body.vendorName.trim() : 'Gian hàng Seller';
 
     // Fast bulk import OR bulk delete from Excel + matched folder images
     if (excelRows.length > 0) {
+      if (!isSeller) {
+        return NextResponse.json(
+          {
+            reply: '⚠️ Ở mô hình **Sàn thuần (Pure Marketplace)**, chỉ tài khoản **Seller (Kênh Người Bán)** mới được nhập/xóa hàng loạt sản phẩm từ Excel. Admin chỉ duyệt gian hàng, chỉnh hoa hồng và gỡ sản phẩm vi phạm.',
+            actionExecuted: false,
+            actionType: 'forbidden_role',
+            refreshTargets: [],
+          },
+          { status: 200, headers: CORS_HEADERS }
+        );
+      }
       const pickField = (row: Record<string, any>, regex: RegExp) => {
         const k = Object.keys(row).find((key) => regex.test(key));
         return k ? row[k] : undefined;
@@ -276,60 +297,110 @@ export async function POST(request: Request) {
     }
 
     // Fetch brief live context from Neon so AI can answer stats or find IDs
-    const [vouchers, orders, customers, products, categories] = await Promise.all([
+    const [vouchers, orders, customers, allProducts, categories, vendorsRes] = await Promise.all([
       listNeonVouchers().catch(() => []),
       listNeonOrders().catch(() => []),
       listNeonUsers().catch(() => []),
       listNeonProducts().catch(() => []),
       listNeonCategories().catch(() => []),
+      aiPgPool
+        .query('SELECT id, name, handle, status, commission_rate, phone, address FROM marketplace_vendors WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 30')
+        .catch(() => ({ rows: [] })),
     ]);
 
-    const contextSummary = {
-      counts: {
-        products: products.length,
-        categories: categories.length,
-        orders: orders.length,
-        pendingOrders: orders.filter((o) => o.status === 'pending').length,
-        customers: customers.length,
-        vouchers: vouchers.length,
-      },
-      categories: categories.map((c) => ({ id: c.id, name: c.name, handle: c.handle })),
-      vouchers: vouchers.slice(0, 15).map((v) => ({ id: v.id, code: v.code, type: v.type, discount_value: v.discount_value })),
-      orders: orders.slice(0, 15).map((o) => ({ id: o.id, code: o.order_code, name: o.customer_name, status: o.status, total: o.grand_total })),
-      products: products.slice(0, 15).map((p) => ({ id: p.id, name: p.name, price: p.price, inventory: p.inventory })),
-    };
+    const vendorsList: any[] = vendorsRes?.rows || [];
+    const products = isSeller
+      ? allProducts.filter((p) => p.vendor_id === sellerVendorId || (p.vendor || '').toLowerCase() === sellerVendorName.toLowerCase())
+      : allProducts.filter((p) => Boolean(p.vendor_id && p.vendor_id !== 'vendor_meocung_official'));
 
-    const systemPrompt = `Bạn là Trợ lý AI Admin của Mèo Cưng Pet Shop. Bạn giúp Admin thao tác nhanh dữ liệu cửa hàng (tạo/xóa voucher, tạo mã freeship, thêm/sửa/xóa sản phẩm, thêm/xóa danh mục sản phẩm, đổi trạng thái đơn hàng, tạo tài khoản khách hàng, hoặc thống kê).
-KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng trong câu trả lời cho Admin.
-Dữ liệu hiện tại trên hệ thống: ${JSON.stringify(contextSummary)}
+    const contextSummary = isSeller
+      ? {
+          role: 'seller',
+          shopName: sellerVendorName,
+          counts: {
+            myProducts: products.length,
+            categories: categories.length,
+          },
+          categories: categories.map((c) => ({ id: c.id, name: c.name, handle: c.handle })),
+          myProducts: products.slice(0, 20).map((p) => ({ id: p.id, name: p.name, price: p.price, inventory: p.inventory })),
+        }
+      : {
+          role: 'admin_marketplace',
+          counts: {
+            sellerProducts: products.length,
+            vendors: vendorsList.filter((v) => v.id !== 'vendor_meocung_official').length,
+            pendingVendors: vendorsList.filter((v) => v.status === 'pending').length,
+            categories: categories.length,
+            orders: orders.length,
+            pendingOrders: orders.filter((o) => o.status === 'pending').length,
+            customers: customers.length,
+            vouchers: vouchers.length,
+          },
+          vendors: vendorsList
+            .filter((v) => v.id !== 'vendor_meocung_official')
+            .slice(0, 20)
+            .map((v) => ({ id: v.id, name: v.name, status: v.status, commission_rate: Number(v.commission_rate ?? 5) })),
+          categories: categories.map((c) => ({ id: c.id, name: c.name, handle: c.handle })),
+          vouchers: vouchers.slice(0, 15).map((v) => ({ id: v.id, code: v.code, type: v.type, discount_value: v.discount_value })),
+          products: products.slice(0, 15).map((p) => ({ id: p.id, name: p.name, shop: p.vendor, price: p.price })),
+        };
 
-BẮT BUỘC trả về JSON hợp lệ theo đúng cấu trúc:
+    const systemPrompt = isSeller
+      ? `Bạn là Trợ lý AI Kênh Người Bán của Gian hàng "${sellerVendorName}" trên sàn TMĐT Mèo Cưng.
+Bạn CHỈ hỗ trợ Seller quản lý sản phẩm & tồn kho của chính gian hàng mình (thêm/sửa/xóa sản phẩm, chỉnh tồn kho, giảm giá theo danh mục, thống kê SP của shop).
+Nếu Seller yêu cầu các quyền của Chủ Sàn (duyệt gian hàng, chỉnh hoa hồng, tạo voucher toàn sàn, viết bài tin tức, xóa khách hàng), hãy từ chối lịch sự và trả về action.type = "none".
+KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
+Dữ liệu hiện tại của shop: ${JSON.stringify(contextSummary)}
+
+BẮT BUỘC trả về JSON hợp lệ:
 {
   "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
   "action": {
-    "type": "none" | "create_voucher" | "delete_voucher" | "create_product" | "update_product" | "delete_product" | "adjust_inventory" | "bulk_discount_category" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
+    "type": "none" | "create_product" | "update_product" | "delete_product" | "adjust_inventory" | "bulk_discount_category" | "update_order_status",
     "payload": {}
   }
 }
 
-Quy tắc payload theo từng action.type:
-- "adjust_inventory": { "name": "Tên SP hoặc SKU", "delta": number (số lượng cộng thêm hoặc trừ bớt, vd +20 hoặc -5), "set_inventory": number (nếu muốn đặt thẳng số tồn kho) }
-- "bulk_discount_category": { "category": "thuc-an-hat"|"pate-cho-meo"|"cat-ve-sinh"|"phu-kien", "percent": number (1-80) }
-- "delete_order": { "order_code": "MC..." }
-- "delete_customer": { "email": "email@..." }
-- "create_post": { "title": "Tiêu đề bài tin tức", "category": "Tin tức"|"Dinh dưỡng"|"Chăm sóc mèo", "excerpt": "Tóm tắt ngắn 1-2 câu", "content": "Nội dung bài viết đầy đủ, hấp dẫn, chia đoạn rõ ràng bằng tiếng Việt" }
-- "update_post": { "title": "Tiêu đề bài viết cần sửa", "new_title": "tiêu đề mới (tuỳ chọn)", "excerpt": "tóm tắt mới (tuỳ chọn)", "content": "nội dung mới (tuỳ chọn)", "image": "url ảnh nếu có" }
-- "delete_post": { "title": "Tiêu đề bài viết cần xóa" }
-- "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
-- "delete_voucher": { "code": "MÃ_VOUCHER" }
+Quy tắc payload:
 - "create_product": { "name": "Tên SP", "price": number, "inventory": number, "weight": "1kg", "category": "handle danh mục", "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả ngắn" }
 - "update_product": { "name": "Tên SP cần sửa", "price": number (tuỳ chọn), "inventory": number (tuỳ chọn), "image": "url ảnh nếu có", "video_url": "url video nếu có", "description": "mô tả nếu có" }
 - "delete_product": { "name": "Tên SP cần xóa" }
+- "adjust_inventory": { "name": "Tên SP hoặc SKU", "delta": number, "set_inventory": number }
+- "bulk_discount_category": { "category": "thuc-an-hat"|"pate-cho-meo"|"cat-ve-sinh"|"phu-kien", "percent": number (1-80) }
+- "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
+- "none": {}`
+      : `Bạn là Trợ lý AI Chủ Sàn (Admin) của sàn TMĐT thuần Marketplace Mèo Cưng.
+Nguyên tắc Pure Marketplace: Admin CHỈ quản lý sàn — duyệt / khóa Gian hàng Seller, chỉnh % hoa hồng sàn, gỡ sản phẩm vi phạm của Seller, tạo/xóa voucher sàn, quản lý danh mục, viết/sửa/xóa bài cẩm nang, quản lý khách hàng và thống kê sàn.
+Admin KHÔNG tự đăng bán hay sửa sản phẩm lẻ (việc đó thuộc quyền của Seller). Nếu Admin yêu cầu thêm/sửa sản phẩm, hãy giải thích nhẹ nhàng rằng hệ thống chạy mô hình Pure Marketplace và trả về action.type = "none".
+KHÔNG nhắc tới tên kỹ thuật như Neon, PostgreSQL, database hay tên bảng.
+Dữ liệu hiện tại trên sàn: ${JSON.stringify(contextSummary)}
+
+BẮT BUỘC trả về JSON hợp lệ:
+{
+  "reply": "Câu trả lời ngắn gọn, rõ ràng bằng tiếng Việt",
+  "action": {
+    "type": "none" | "approve_vendor" | "reject_vendor" | "update_vendor_commission" | "delete_product" | "create_voucher" | "delete_voucher" | "create_category" | "delete_category" | "update_order_status" | "delete_order" | "create_customer" | "delete_customer" | "create_post" | "update_post" | "delete_post",
+    "payload": {}
+  }
+}
+
+Quy tắc payload:
+- "approve_vendor": { "name": "Tên gian hàng Seller cần duyệt" }
+- "reject_vendor": { "name": "Tên gian hàng Seller cần tạm khóa/từ chối" }
+- "update_vendor_commission": { "name": "Tên gian hàng Seller", "commission_rate": number (0-50) }
+- "delete_product": { "name": "Tên SP vi phạm cần gỡ khỏi sàn" }
+- "create_voucher": { "code": "UPPERCASE", "title": "Tên chương trình", "type": "percent"|"fixed"|"freeship", "discount_value": number (0 nếu freeship), "min_order": number }
+- "delete_voucher": { "code": "MÃ_VOUCHER" }
 - "create_category": { "name": "Tên danh mục mới", "description": "mô tả ngắn (tuỳ chọn)" }
 - "delete_category": { "name": "Tên danh mục cần xóa" }
 - "update_order_status": { "order_code": "MC...", "status": "pending"|"confirmed"|"shipping"|"delivered"|"cancelled" }
+- "delete_order": { "order_code": "MC..." }
 - "create_customer": { "name": "Tên", "email": "email@...", "phone": "09...", "password": "ít nhất 6 ký tự" }
-- "none": {} (khi chỉ hỏi thống kê/tư vấn)`;
+- "delete_customer": { "email": "email@..." }
+- "create_post": { "title": "Tiêu đề bài tin tức", "category": "Tin tức"|"Dinh dưỡng"|"Chăm sóc mèo", "excerpt": "Tóm tắt ngắn 1-2 câu", "content": "Nội dung bài viết đầy đủ" }
+- "update_post": { "title": "Tiêu đề bài viết cần sửa", "new_title": "tiêu đề mới (tuỳ chọn)", "excerpt": "tóm tắt mới (tuỳ chọn)", "content": "nội dung mới (tuỳ chọn)", "image": "url ảnh nếu có" }
+- "delete_post": { "title": "Tiêu đề bài viết cần xóa" }
+- "none": {}`;
 
     const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
       'thuc-an-hat': 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800&auto=format&fit=crop&q=80',
@@ -346,7 +417,67 @@ Quy tắc payload theo từng action.type:
     const refreshTargets: string[] = [];
     let actionLink: { label: string; url: string; tab?: string } | null = null;
 
-    if (actionType === 'create_voucher' && payload.code) {
+    const ADMIN_ONLY_ACTIONS = new Set([
+      'approve_vendor',
+      'reject_vendor',
+      'update_vendor_commission',
+      'create_voucher',
+      'delete_voucher',
+      'create_category',
+      'delete_category',
+      'create_post',
+      'update_post',
+      'delete_post',
+      'create_customer',
+      'delete_customer',
+      'delete_order',
+    ]);
+    const SELLER_ONLY_ACTIONS = new Set([
+      'create_product',
+      'update_product',
+      'adjust_inventory',
+      'bulk_discount_category',
+    ]);
+
+    if (isSeller && ADMIN_ONLY_ACTIONS.has(actionType)) {
+      reply = '⚠️ Chức năng này thuộc quyền **Quản trị Sàn (Admin)**, tài khoản Seller không có quyền thực hiện.';
+    } else if (!isSeller && SELLER_ONLY_ACTIONS.has(actionType)) {
+      reply = '⚠️ Ở mô hình **Sàn thuần (Pure Marketplace)**, chỉ **Seller** mới được thêm/sửa sản phẩm và tồn kho. Admin chỉ duyệt Gian hàng, chỉnh % hoa hồng và gỡ sản phẩm vi phạm.';
+    } else if (actionType === 'approve_vendor' && payload.name) {
+      const targetName = String(payload.name).trim().toLowerCase();
+      const target = vendorsList.find((v) => (v.name || '').toLowerCase().includes(targetName) || (v.handle || '').toLowerCase().includes(targetName));
+      if (target) {
+        await aiPgPool.query(`UPDATE marketplace_vendors SET status = 'approved', updated_at = NOW() WHERE id = $1`, [target.id]);
+        actionExecuted = true;
+        refreshTargets.push('vendors');
+        reply = `✅ Đã **duyệt** gian hàng **${target.name}** thành công! Shop đã có thể đăng bán sản phẩm trên sàn.`;
+      } else {
+        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+      }
+    } else if (actionType === 'reject_vendor' && payload.name) {
+      const targetName = String(payload.name).trim().toLowerCase();
+      const target = vendorsList.find((v) => (v.name || '').toLowerCase().includes(targetName) || (v.handle || '').toLowerCase().includes(targetName));
+      if (target) {
+        await aiPgPool.query(`UPDATE marketplace_vendors SET status = 'suspended', updated_at = NOW() WHERE id = $1`, [target.id]);
+        actionExecuted = true;
+        refreshTargets.push('vendors');
+        reply = `🚫 Đã **tạm khóa / từ chối** gian hàng **${target.name}**!`;
+      } else {
+        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+      }
+    } else if (actionType === 'update_vendor_commission' && payload.name && payload.commission_rate !== undefined) {
+      const targetName = String(payload.name).trim().toLowerCase();
+      const rate = Math.min(50, Math.max(0, Number(payload.commission_rate) || 5));
+      const target = vendorsList.find((v) => (v.name || '').toLowerCase().includes(targetName) || (v.handle || '').toLowerCase().includes(targetName));
+      if (target) {
+        await aiPgPool.query(`UPDATE marketplace_vendors SET commission_rate = $1, updated_at = NOW() WHERE id = $2`, [rate, target.id]);
+        actionExecuted = true;
+        refreshTargets.push('vendors');
+        reply = `✅ Đã cập nhật phí hoa hồng sàn của **${target.name}** thành **${rate}%**!`;
+      } else {
+        reply = `⚠️ Không tìm thấy gian hàng **${payload.name}** trên hệ thống.`;
+      }
+    } else if (actionType === 'create_voucher' && payload.code) {
       const created = await createNeonVoucher({
         code: String(payload.code),
         title: String(payload.title || `Khuyến mãi ${payload.code}`),
@@ -376,6 +507,8 @@ Quy tắc payload theo từng action.type:
         inventory: Number(payload.inventory) || 50,
         weight: String(payload.weight || '1kg'),
         category: cat,
+        vendor: sellerVendorName,
+        vendor_id: sellerVendorId,
         image: img,
         video_url: attachedVideo || (typeof payload.video_url === 'string' ? payload.video_url.trim() : ''),
         description: String(payload.description || `Sản phẩm ${payload.name} chính hãng Mèo Cưng Pet Shop.`),

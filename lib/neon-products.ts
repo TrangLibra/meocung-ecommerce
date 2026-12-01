@@ -143,6 +143,7 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
     category,
     category_name: categoryName,
     vendor,
+    vendor_id: input.vendor_id || '',
     publish_date: input.publish_date || null,
     expiry_date: input.expiry_date || null,
     channels: Array.isArray(input.channels) ? input.channels : ['Web Storefront'],
