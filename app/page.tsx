@@ -1,5 +1,5 @@
 import { getPayloadPosts, getPayloadBanners } from '@/lib/payload';
-import { getMedusaProducts } from '@/lib/medusa';
+import type { Product } from '@/lib/products';
 import HomePageClient from '@/components/HomePageClient';
 import { Pool } from 'pg';
 
@@ -47,11 +47,57 @@ async function getApprovedVendors() {
   }
 }
 
+async function getSellerProductsDirect(): Promise<Product[]> {
+  try {
+    const res = await homePool.query(`
+      SELECT id, title as name, handle as slug, thumbnail as image, description, metadata, created_at
+      FROM product
+      WHERE deleted_at IS NULL
+        AND COALESCE(metadata->>'vendor_id', '') <> ''
+        AND metadata->>'vendor_id' <> 'vendor_meocung_official'
+      ORDER BY created_at DESC
+      LIMIT 60
+    `);
+    const catNames: Record<string, string> = {
+      'thuc-an-hat': 'Thức ăn hạt',
+      'pate-cho-meo': 'Pate cho mèo',
+      'cat-ve-sinh': 'Cát vệ sinh',
+      'phu-kien': 'Phụ kiện & Đồ chơi',
+    };
+    return (res.rows || []).map((p: any, idx: number) => {
+      const meta = p.metadata || {};
+      const price = Number(meta.price ?? 150000);
+      const catSlug = meta.category || 'thuc-an-hat';
+      return {
+        id: String(p.id),
+        name: String(p.name || 'Sản phẩm'),
+        slug: String(p.slug || `san-pham-${p.id}`),
+        price,
+        originalPrice: Number(meta.originalPrice ?? Math.round(price * 1.15)),
+        inventory: Number(meta.inventory ?? 50),
+        weight: String(meta.weight || '1kg'),
+        vendorName: String(meta.vendor || 'Gian hàng đối tác'),
+        vendor: String(meta.vendor || 'Gian hàng đối tác'),
+        vendor_id: String(meta.vendor_id || ''),
+        image: String(p.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800'),
+        categorySlug: catSlug,
+        categoryName: String(meta.categoryName || meta.category_name || catNames[catSlug] || 'Thức ăn hạt'),
+        rating: 5.0,
+        soldCount: 50 + idx * 5,
+        inStock: Number(meta.inventory ?? 50) > 0,
+        description: String(p.description || ''),
+      } as Product;
+    });
+  } catch (_) {
+    return [];
+  }
+}
+
 export default async function HomePage() {
   const [banners, posts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
     getPayloadBanners(),
     getPayloadPosts(6),
-    getMedusaProducts(50),
+    getSellerProductsDirect(),
     getHomeHeroConfig(),
     getLiveBanners(),
     getApprovedVendors(),
