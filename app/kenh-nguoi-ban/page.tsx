@@ -14,6 +14,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import CatDialog from '@/components/CatDialog';
 
 export default function SellerOnboardingPage() {
   const { user, loading: authLoading, login, logout } = useAuth();
@@ -33,6 +34,83 @@ export default function SellerOnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [createdVendor, setCreatedVendor] = useState<any>(null);
+  const [successDialog, setSuccessDialog] = useState('');
+  const [cccdImage, setCccdImage] = useState('');
+  const [cccdVerifying, setCccdVerifying] = useState(false);
+  const [cccdResult, setCccdResult] = useState<{
+    is_valid_cccd: boolean;
+    cccd_number: string;
+    full_name: string;
+    dob: string;
+    reason: string;
+  } | null>(null);
+
+  const handleCccdUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    setCccdResult(null);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || '');
+      if (!dataUrl) return;
+      // Compress image slightly to keep payload fast
+      const img = new Image();
+      img.onload = async () => {
+        const maxW = 1000;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxW) {
+          h = Math.round((h * maxW) / w);
+          w = maxW;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setCccdImage(compressed);
+        setCccdVerifying(true);
+        try {
+          const res = await fetch('/api/marketplace/verify-cccd', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: compressed }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            setCccdResult({
+              is_valid_cccd: Boolean(data.is_valid_cccd),
+              cccd_number: data.cccd_number || '',
+              full_name: data.full_name || '',
+              dob: data.dob || '',
+              reason: data.reason || '',
+            });
+          } else {
+            setCccdResult({
+              is_valid_cccd: false,
+              cccd_number: '',
+              full_name: '',
+              dob: '',
+              reason: data.error || 'Không thể xác thực ảnh CCCD.',
+            });
+          }
+        } catch {
+          setCccdResult({
+            is_valid_cccd: false,
+            cccd_number: '',
+            full_name: '',
+            dob: '',
+            reason: 'Lỗi kết nối máy chủ xác thực Google AI.',
+          });
+        }
+        setCccdVerifying(false);
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
@@ -41,9 +119,11 @@ export default function SellerOnboardingPage() {
   const [openingPortal, setOpeningPortal] = useState(false);
 
   const portalUrl =
-    typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
+    typeof window !== 'undefined' && window.location.hostname.includes('atoan')
+      ? 'https://meocung-medusa-atoan.vercel.app'
+      : typeof window !== 'undefined' && window.location.hostname.includes('tranglibras-projects.vercel.app')
       ? 'https://meocung-medusa-git-dev-trang-tranglibras-projects.vercel.app'
-      : 'https://meocung-medusa-tranglibras-projects.vercel.app';
+      : 'https://meocung-medusa-sigma.vercel.app';
 
   const openSellerPortal = async () => {
     if (!user?.email) {
@@ -124,6 +204,10 @@ export default function SellerOnboardingPage() {
       }
     }
 
+    if (!cccdImage || !cccdResult?.is_valid_cccd) {
+      return setError('Vui lòng tải lên ảnh CCCD mặt trước hợp lệ và chờ Google AI xác thực thành công trước khi gửi!');
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/marketplace/vendors', {
@@ -134,6 +218,10 @@ export default function SellerOnboardingPage() {
           owner_email: emailClean,
           phone: phoneClean,
           use_current_account: isLoggedIn,
+          cccd_image: cccdImage,
+          cccd_number: cccdResult.cccd_number,
+          cccd_name: cccdResult.full_name,
+          cccd_verified: true,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -142,6 +230,9 @@ export default function SellerOnboardingPage() {
       } else {
         setCreatedVendor(data.vendor);
         setMyVendor(data.vendor);
+        setSuccessDialog(
+          `🎉 Đã gửi hồ sơ mở gian hàng "${data.vendor.name}" thành công!\n\nHồ sơ kèm CCCD đã được Google AI xác thực (${cccdResult.cccd_number || 'hợp lệ'}) và đang chờ Admin phê duyệt. Sau khi Admin duyệt, nút "Vào Bảng Quản Trị Seller" sẽ tự động mở khóa.`
+        );
       }
     } catch {
       setError('Lỗi kết nối máy chủ.');
@@ -175,8 +266,8 @@ export default function SellerOnboardingPage() {
         <p className="text-sm sm:text-base opacity-90 max-w-2xl">
           Tiếp cận hàng nghìn khách hàng nuôi mèo mỗi ngày, quản lý sản phẩm &amp; đơn hàng tách biệt ngay trên Kênh Người Bán.
         </p>
-        <div className="pt-2 flex flex-wrap gap-3">
-          {!user && (
+        {!user && (
+          <div className="pt-2 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setActiveTab('login')}
@@ -185,17 +276,8 @@ export default function SellerOnboardingPage() {
               <LogIn className="w-4 h-4" />
               <span>Đã có tài khoản / Shop? Đăng nhập ngay</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={openSellerPortal}
-            disabled={openingPortal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-xs border border-white/30 transition cursor-pointer"
-          >
-            <span>{openingPortal ? '⏳ Đang mở...' : '🚀 Mở Seller Portal'}</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -251,21 +333,31 @@ export default function SellerOnboardingPage() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href={`/shop/${activeVendor.handle}`}
-              className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold"
-            >
-              🏬 Xem Trang Gian Hàng
-            </Link>
-            <button
-              type="button"
-              onClick={openSellerPortal}
-              disabled={openingPortal}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
-            >
-              <span>{openingPortal ? '⏳ Đang đăng nhập Seller Portal...' : '🔐 Đi tới Seller Portal'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {activeVendor.status === 'approved' ? (
+              <>
+                <Link
+                  href={`/shop/${activeVendor.handle}`}
+                  className="px-5 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold"
+                >
+                  🏬 Xem Trang Gian Hàng
+                </Link>
+                <button
+                  type="button"
+                  onClick={openSellerPortal}
+                  disabled={openingPortal}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold shadow-sm cursor-pointer"
+                >
+                  <span>{openingPortal ? '⏳ Đang đăng nhập bảng quản trị...' : '🚀 Vào Bảng Quản Trị Seller'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <div className="px-5 py-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold max-w-md">
+                {activeVendor.status === 'suspended'
+                  ? '🚫 Gian hàng của bạn hiện đang bị tạm khóa. Vui lòng liên hệ Admin sàn để được hỗ trợ.'
+                  : '⏳ Hồ sơ mở gian hàng đang chờ Admin phê duyệt. Ngay sau khi Admin duyệt, nút "Vào Bảng Quản Trị Seller" sẽ tự động hiện tại đây!'}
+              </div>
+            )}
           </div>
 
           <div className="pt-4 mt-4 border-t border-gray-100 text-xs text-gray-500 flex flex-col sm:flex-row items-center justify-center gap-2">
@@ -503,11 +595,57 @@ export default function SellerOnboardingPage() {
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-[#ff7f5c]"
                 />
               </div>
+              {/* Xác thực CCCD bằng Google AI Vision (Bắt buộc) */}
+              <div className="text-xs space-y-2 p-4 rounded-2xl bg-orange-50/60 border border-orange-200/80">
+                <label className="block font-bold text-gray-800">
+                  🪪 Ảnh CCCD mặt trước (Bắt buộc — Xác thực tự động bằng Google AI Vision) *
+                </label>
+                <p className="text-[11px] text-gray-500">
+                  Hệ thống sử dụng Google Vision AI để kiểm tra thẻ CCCD hợp lệ và gửi kèm cho Admin phê duyệt tài khoản Seller.
+                </p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCccdUpload}
+                  className="block w-full text-xs text-gray-700 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-[#ff7f5c] file:text-white hover:file:bg-[#f0643d] cursor-pointer"
+                />
+                {cccdImage && (
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 pt-2">
+                    <img
+                      src={cccdImage}
+                      alt="Ảnh CCCD đã tải lên"
+                      className="w-40 h-24 object-cover rounded-xl border border-gray-200 bg-white shadow-xs"
+                    />
+                    <div className="space-y-1">
+                      {cccdVerifying ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[11px]">
+                          ⏳ Đang quét &amp; xác thực CCCD bằng Google AI...
+                        </span>
+                      ) : cccdResult?.is_valid_cccd ? (
+                        <div className="space-y-1">
+                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">
+                            ✅ Xác thực CCCD hợp lệ (Google AI)
+                          </span>
+                          <p className="text-[11px] text-gray-700">
+                            {cccdResult.cccd_number && <>Số CCCD: <strong>{cccdResult.cccd_number}</strong></>}
+                            {cccdResult.full_name && <> • Họ tên: <strong>{cccdResult.full_name}</strong></>}
+                          </p>
+                        </div>
+                      ) : cccdResult ? (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 font-bold text-[11px]">
+                          ❌ {cccdResult.reason || 'Ảnh không phải CCCD hợp lệ, vui lòng chụp rõ nét hơn!'}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  disabled={submitting}
-                  className="px-6 py-3 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white font-bold text-xs shadow-md transition cursor-pointer"
+                  disabled={submitting || cccdVerifying}
+                  className="px-6 py-3 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] disabled:opacity-60 text-white font-bold text-xs shadow-md transition cursor-pointer"
                 >
                   {submitting ? '⏳ Đang gửi hồ sơ...' : '🚀 Gửi Đăng Ký Mở Gian Hàng'}
                 </button>
@@ -516,6 +654,15 @@ export default function SellerOnboardingPage() {
           )}
         </div>
       )}
+
+      <CatDialog
+        open={Boolean(successDialog)}
+        title="Đã gửi hồ sơ mở Gian hàng!"
+        message={successDialog}
+        confirmText="Đã hiểu"
+        onConfirm={() => setSuccessDialog('')}
+        onClose={() => setSuccessDialog('')}
+      />
     </div>
   );
 }

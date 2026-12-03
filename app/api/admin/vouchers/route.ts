@@ -53,6 +53,8 @@ export async function POST(request: Request) {
       expires_at: body.expires_at,
       is_active: body.is_active !== false,
       applicable_products: Array.isArray(body.applicable_products) ? body.applicable_products : [],
+      vendor_id: typeof body.vendor_id === 'string' ? body.vendor_id.trim() : '',
+      vendor_name: typeof body.vendor_name === 'string' ? body.vendor_name.trim() : '',
     });
 
     return NextResponse.json({ voucher }, { status: 201, headers: CORS_HEADERS });

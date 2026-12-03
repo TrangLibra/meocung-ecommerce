@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import CatDialog from '@/components/CatDialog';
 import { useCart } from '@/context/CartContext';
-import type { ChatProductSuggestion, ChatPostSuggestion } from '@/lib/chatbot';
+import type { ChatProductSuggestion, ChatPostSuggestion, ChatShopSuggestion } from '@/lib/chatbot';
 import {
   MessageCircle,
   X,
@@ -28,6 +28,7 @@ interface ChatMessage {
   isError?: boolean;
   products?: ChatProductSuggestion[];
   posts?: ChatPostSuggestion[];
+  shops?: ChatShopSuggestion[];
 }
 
 const MAX_IMAGE_FILE_BYTES = 10 * 1024 * 1024; // 10MB
@@ -356,6 +357,7 @@ export default function ChatbotWidget() {
                         ...m,
                         products: payload.products || [],
                         posts: payload.posts || [],
+                        shops: payload.shops || [],
                       }
                     : m
                 )
@@ -471,7 +473,8 @@ export default function ChatbotWidget() {
                 msg.role === 'assistant' &&
                 !msg.content &&
                 !msg.products?.length &&
-                !msg.posts?.length
+                !msg.posts?.length &&
+                !msg.shops?.length
               ) {
                 return null;
               }
@@ -516,6 +519,37 @@ export default function ChatbotWidget() {
                         renderFormattedText(msg.content)
                       )}
                     </div>
+
+                    {/* Suggested Shops from Marketplace */}
+                    {msg.shops && msg.shops.length > 0 && (
+                      <div className="space-y-1.5 w-full">
+                        {msg.shops.map((s) => (
+                          <Link
+                            key={s.id}
+                            href={`/shop/${s.handle || s.id}`}
+                            onClick={() => setOpen(false)}
+                            className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-orange-100 hover:border-[#ff7f5c] hover:bg-orange-50/40 transition shadow-xs"
+                          >
+                            <img
+                              src={s.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
+                              alt={s.name}
+                              className="w-10 h-10 rounded-xl object-cover border border-gray-100 shrink-0 bg-orange-50"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[11px] font-bold text-gray-900 truncate">
+                                🏬 {s.name}
+                              </p>
+                              <p className="text-[10px] text-gray-500 truncate">
+                                {s.productCount || 0} sản phẩm{s.address ? ` • ${s.address}` : ''}
+                              </p>
+                            </div>
+                            <span className="text-[10px] font-bold text-[#ff7f5c] shrink-0">
+                              Xem →
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Suggested Products from Store Data */}
                     {msg.products && msg.products.length > 0 && (

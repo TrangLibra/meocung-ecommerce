@@ -2,6 +2,24 @@ import { getMedusaProducts } from './medusa';
 import { getPayloadPosts } from './payload';
 import { Product, PRODUCTS, CATEGORIES } from './products';
 import { PostModel } from './directus';
+import { Pool } from 'pg';
+
+const chatPgPool = new Pool({
+  connectionString:
+    process.env.DATABASE_URL ||
+    'postgresql://neondb_owner:npg_Zyjm5sbC0cSk@ep-misty-wildflower-beq8g0v3-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require',
+});
+
+export interface ChatShopSuggestion {
+  id: string;
+  name: string;
+  handle: string;
+  logo?: string;
+  address?: string;
+  phone?: string;
+  description?: string;
+  productCount: number;
+}
 
 export interface ChatProductSuggestion {
   id: string;
@@ -32,7 +50,7 @@ function normalizeVietnamese(str: string): string {
 export const SYSTEM_INSTRUCTION = `Bạn là chuyên viên tư vấn thú cưng thân thiện, giàu kinh nghiệm của cửa hàng "Mèo Cưng" tại TP.HCM.
 
 NGUYÊN TẮC TƯ VẤN CHUYÊN SÂU:
-1. Luôn chủ động gọi ngay các công cụ (tools) để tra cứu dữ liệu thật của cửa hàng trước khi trả lời. Nếu khách hỏi chung (vd: "các sp cao nhất", "sản phẩm rẻ nhất", "mèo 10 tháng ăn gì"), hãy gọi ngay search_products (và search_guides nếu liên quan chăm sóc/sức khỏe) thay vì hỏi lại.
+1. Luôn chủ động gọi ngay các công cụ (tools) để tra cứu dữ liệu thật của cửa hàng trước khi trả lời. Nếu khách hỏi chung (vd: "các sp cao nhất", "sản phẩm rẻ nhất", "mèo 10 tháng ăn gì"), hãy gọi ngay search_products (và search_guides nếu liên quan chăm sóc/sức khỏe) thay vì hỏi lại. Nếu khách hỏi về gian hàng / shop đối tác (vd: "có những gian hàng nào?", "tìm shop ...", "shop ABC bán gì?"), hãy gọi ngay search_shops (và search_products với tham số shop nếu khách muốn xem sản phẩm của shop đó).
 2. Tuyệt đối không bịa tên sản phẩm, giá tiền hoặc bài viết không có trong kết quả tool.
 3. Tư vấn có chiều sâu như nhân viên pet shop thật:
    - Giải thích ngắn gọn **tại sao sản phẩm phù hợp** với độ tuổi/tình trạng mèo (mèo con, mèo trưởng thành, kén ăn, rụng lông/búi lông, tiêu hóa/táo bón, khử mùi...).
@@ -68,6 +86,11 @@ export const GEMINI_TOOLS = [
               description:
                 'Slug danh mục sản phẩm: "thuc-an-hat", "pate-cho-meo", "cat-ve-sinh", hoặc "phu-kien". Bỏ trống nếu tìm trên toàn bộ kho.',
             },
+            shop: {
+              type: 'STRING',
+              description:
+                'Tên hoặc handle của gian hàng (shop) muốn lọc sản phẩm (vd: "Mèo Cưng", "Pet House"). Bỏ trống nếu tìm trên tất cả các gian hàng.',
+            },
             minPrice: {
               type: 'NUMBER',
               description: 'Giá tối thiểu (VNĐ).',
@@ -84,6 +107,20 @@ export const GEMINI_TOOLS = [
             limit: {
               type: 'NUMBER',
               description: 'Số lượng sản phẩm tối đa trả về (mặc định 4, tối đa 10).',
+            },
+          },
+        },
+      },
+      {
+        name: 'search_shops',
+        description:
+          'Tìm kiếm danh sách các gian hàng (shop đối tác chính hãng) đang hoạt động trên sàn Mèo Cưng theo tên shop, địa chỉ hoặc mô tả. Bỏ trống query để liệt kê tất cả các gian hàng.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            query: {
+              type: 'STRING',
+              description: 'Từ khóa tên shop, khu vực hoặc địa chỉ (vd: "Quận 7", "Pet", "Mèo Cưng"). Bỏ trống để xem tất cả gian hàng.',
             },
           },
         },
@@ -110,12 +147,14 @@ export const GEMINI_TOOLS = [
 export interface ToolExecutionAccumulator {
   products: Product[];
   posts: PostModel[];
+  shops: ChatShopSuggestion[];
 }
 
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds
 const globalCache = globalThis as unknown as {
   __meocungProductsCache?: { data: Product[]; expiresAt: number };
   __meocungPostsCache?: { data: PostModel[]; expiresAt: number };
+  __meocungShopsCache?: { data: ChatShopSuggestion[]; expiresAt: number };
 };
 
 async function getCachedProducts(): Promise<Product[]> {
@@ -125,10 +164,9 @@ async function getCachedProducts(): Promise<Product[]> {
   ) {
     return globalCache.__meocungProductsCache.data;
   }
-  const medusaProducts = await getMedusaProducts(50).catch(() => PRODUCTS);
-  const data = medusaProducts.length > 0 ? medusaProducts : PRODUCTS;
-  globalCache.__meocungProductsCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
-  return data;
+  const medusaProducts = await getMedusaProducts(50).catch(() => []);
+  globalCache.__meocungProductsCache = { data: medusaProducts, expiresAt: Date.now() + CACHE_TTL_MS };
+  return medusaProducts;
 }
 
 async function getCachedPosts(): Promise<PostModel[]> {
@@ -141,6 +179,39 @@ async function getCachedPosts(): Promise<PostModel[]> {
   const data = await getPayloadPosts(30).catch(() => [] as PostModel[]);
   globalCache.__meocungPostsCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
   return data;
+}
+
+async function getCachedShops(): Promise<ChatShopSuggestion[]> {
+  if (
+    globalCache.__meocungShopsCache &&
+    Date.now() < globalCache.__meocungShopsCache.expiresAt
+  ) {
+    return globalCache.__meocungShopsCache.data;
+  }
+  try {
+    const res = await chatPgPool.query(`
+      SELECT v.id, v.name, v.handle, v.logo, v.address, v.phone, v.description,
+        (SELECT COUNT(*)::int FROM product p WHERE p.deleted_at IS NULL AND (p.metadata->>'vendor_id' = v.id OR LOWER(COALESCE(p.metadata->>'vendor','')) = LOWER(v.name))) AS product_count
+      FROM marketplace_vendors v
+      WHERE v.deleted_at IS NULL AND v.status = 'approved' AND v.id <> 'vendor_meocung_official'
+      ORDER BY v.created_at ASC
+      LIMIT 30
+    `);
+    const data: ChatShopSuggestion[] = (res.rows || []).map((v: any) => ({
+      id: String(v.id),
+      name: String(v.name || 'Gian hàng Mèo Cưng'),
+      handle: String(v.handle || v.id),
+      logo: v.logo || undefined,
+      address: v.address || undefined,
+      phone: v.phone || undefined,
+      description: v.description || undefined,
+      productCount: Number(v.product_count) || 0,
+    }));
+    globalCache.__meocungShopsCache = { data, expiresAt: Date.now() + CACHE_TTL_MS };
+    return data;
+  } catch {
+    return [];
+  }
 }
 
 export async function executeAgentTool(
@@ -191,6 +262,7 @@ export async function executeAgentTool(
   if (name === 'search_products') {
     const query = typeof args.query === 'string' ? args.query.trim() : '';
     const category = typeof args.category === 'string' ? args.category.trim() : '';
+    const shop = typeof args.shop === 'string' ? args.shop.trim() : '';
     let minPrice =
       typeof args.minPrice === 'number' && Number.isFinite(args.minPrice) && args.minPrice >= 0
         ? args.minPrice
@@ -213,6 +285,13 @@ export async function executeAgentTool(
     if (category) {
       filtered = filtered.filter((p) => p.categorySlug === category);
     }
+    if (shop) {
+      const shopNorm = normalizeVietnamese(shop);
+      filtered = filtered.filter((p) => {
+        const vName = normalizeVietnamese(`${(p as any).vendor || p.vendorName || ''} ${(p as any).vendor_id || ''}`);
+        return vName.includes(shopNorm);
+      });
+    }
     if (minPrice !== undefined) {
       filtered = filtered.filter((p) => p.price >= minPrice);
     }
@@ -225,7 +304,7 @@ export async function executeAgentTool(
       filtered = filtered
         .map((p) => {
           const hay = normalizeVietnamese(
-            `${p.name} ${p.categoryName} ${p.description} ${p.weight || ''}`
+            `${p.name} ${p.categoryName} ${(p as any).vendor || p.vendorName || ''} ${p.description} ${p.weight || ''}`
           );
           let score = hay.includes(qNorm) ? 10 : 0;
           for (const t of qTokens) {
@@ -260,8 +339,49 @@ export async function executeAgentTool(
         price: p.price,
         originalPrice: p.originalPrice,
         weight: p.weight,
+        shopName: (p as any).vendor || p.vendorName || 'Mèo Cưng Official',
         description: p.description,
         inStock: p.inStock,
+      })),
+    };
+  }
+
+  if (name === 'search_shops') {
+    const query = typeof args.query === 'string' ? args.query.trim() : '';
+    const allShops = await getCachedShops();
+    let matched = allShops;
+    if (query) {
+      const qNorm = normalizeVietnamese(query);
+      const qTokens = qNorm.split(' ').filter((t) => t.length >= 2);
+      matched = allShops
+        .map((s) => {
+          const hay = normalizeVietnamese(`${s.name} ${s.handle} ${s.address || ''} ${s.description || ''}`);
+          let score = hay.includes(qNorm) ? 10 : 0;
+          for (const t of qTokens) {
+            if (hay.includes(t)) score += 3;
+          }
+          return { s, score };
+        })
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .map((x) => x.s);
+    }
+
+    const result = matched.slice(0, 6);
+    for (const s of result) {
+      if (!acc.shops.some((x) => x.id === s.id)) acc.shops.push(s);
+    }
+
+    return {
+      count: result.length,
+      shops: result.map((s) => ({
+        id: s.id,
+        name: s.name,
+        url: `/shop/${s.handle || s.id}`,
+        address: s.address || 'TP.HCM',
+        phone: s.phone || '',
+        productCount: s.productCount,
+        description: (s.description || '').slice(0, 160),
       })),
     };
   }
@@ -327,4 +447,8 @@ export function mapPostsToSuggestions(posts: PostModel[]): ChatPostSuggestion[] 
     title: p.title,
     category: p.category,
   }));
+}
+
+export function mapShopsToSuggestions(shops: ChatShopSuggestion[]): ChatShopSuggestion[] {
+  return shops.slice(0, 4);
 }

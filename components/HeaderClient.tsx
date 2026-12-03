@@ -31,7 +31,34 @@ export default function HeaderClient() {
   const [searching, setSearching] = useState(false);
   const [searchMeta, setSearchMeta] = useState<{ source: string; ms: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [approvedVendor, setApprovedVendor] = useState<any>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!user?.email) {
+      setApprovedVendor(null);
+      return;
+    }
+    let active = true;
+    fetch(`/api/marketplace/vendors?owner_email=${encodeURIComponent(user.email)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data?.vendor?.status === 'approved') {
+          setApprovedVendor(data.vendor);
+        } else if (active) {
+          setApprovedVendor(null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.email]);
+
+  const medusaLoginUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('atoan')
+      ? 'https://meocung-medusa-atoan.vercel.app'
+      : 'https://meocung-medusa-sigma.vercel.app';
   const searchRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
 
@@ -316,6 +343,14 @@ export default function HeaderClient() {
                       <span>Giỏ hàng của tôi ({totalItems})</span>
                     </Link>
                     <Link
+                      href="/profile"
+                      onClick={() => setMenuOpen(false)}
+                      className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] font-semibold transition-colors"
+                    >
+                      <User className="w-4 h-4" />
+                      <span>Thông tin cá nhân</span>
+                    </Link>
+                    <Link
                       href="/orders"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition"
@@ -323,14 +358,27 @@ export default function HeaderClient() {
                       <Package className="w-4 h-4" />
                       <span>Trạng thái đơn hàng</span>
                     </Link>
-                    <Link
-                      href="/kenh-nguoi-ban"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition border-t border-gray-100 mt-1 pt-2.5"
-                    >
-                      <Store className="w-4 h-4" />
-                      <span>Kênh Người Bán / Mở Shop</span>
-                    </Link>
+                    {approvedVendor ? (
+                      <a
+                        href={medusaLoginUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-[#ff7f5c] hover:bg-orange-50 transition border-t border-gray-100 mt-1 pt-2.5"
+                      >
+                        <Store className="w-4 h-4" />
+                        <span>Kênh Người Bán (Đăng nhập Shop)</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href="/kenh-nguoi-ban"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-orange-50 hover:text-[#ff7f5c] transition border-t border-gray-100 mt-1 pt-2.5"
+                      >
+                        <Store className="w-4 h-4" />
+                        <span>Kênh Người Bán / Mở Shop</span>
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -368,27 +416,21 @@ export default function HeaderClient() {
       <div className="text-white shadow-inner" style={{ backgroundColor: siteCfg.primary_color || '#ff7f5c' }}>
         <div className="max-w-7xl mx-auto px-4 flex items-center justify-between text-sm font-semibold">
           <div className="flex items-center overflow-x-auto scrollbar-none py-1">
-            {(siteCfg.navbar_links || []).map((nav: any, idx: number) => (
-              <Link
-                key={`${nav.href}-${idx}`}
-                href={nav.href || '/'}
-                className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0 ${
-                  idx === 0 ? 'font-bold' : ''
-                } ${nav.href === '/tin-tuc' ? 'text-yellow-200' : ''}`}
-              >
-                {idx === 0 && <Menu className="w-4 h-4" />}
-                {nav.href === '/tin-tuc' && <Sparkles className="w-3.5 h-3.5" />}
-                <span>{nav.label}</span>
-              </Link>
-            ))}
-            {!(siteCfg.navbar_links || []).some((n: any) => n.href === '/shop') && (
-              <Link
-                href="/shop"
-                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0"
-              >
-                <span>🏬 Gian Hàng</span>
-              </Link>
-            )}
+            {(siteCfg.navbar_links || [])
+              .filter((nav: any) => nav.href !== '/shop')
+              .map((nav: any, idx: number) => (
+                <Link
+                  key={`${nav.href}-${idx}`}
+                  href={nav.href || '/'}
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg hover:bg-white/15 transition shrink-0 ${
+                    idx === 0 ? 'font-bold' : ''
+                  } ${nav.href === '/tin-tuc' ? 'text-yellow-200' : ''}`}
+                >
+                  {idx === 0 && <Menu className="w-4 h-4" />}
+                  {nav.href === '/tin-tuc' && <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{nav.label}</span>
+                </Link>
+              ))}
           </div>
 
           <div className="hidden lg:flex items-center gap-2 text-xs font-medium text-white/90">

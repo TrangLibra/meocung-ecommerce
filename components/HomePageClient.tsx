@@ -62,6 +62,7 @@ export default function HomePageClient({
   const defaultSections = [
     { id: 'hero', visible: true },
     { id: 'policies', visible: true },
+    { id: 'vendors', visible: true },
     { id: 'banners', visible: true },
     { id: 'categories', visible: true },
     { id: 'category_products', visible: true },
@@ -69,9 +70,12 @@ export default function HomePageClient({
     { id: 'blog', visible: true },
   ];
   const rawSections = Array.isArray(homeCfg?.sections) && homeCfg.sections.length > 0 ? homeCfg.sections : defaultSections;
-  const sections = rawSections.some((s: any) => s.id === 'category_products')
+  const withCatProducts = rawSections.some((s: any) => s.id === 'category_products')
     ? rawSections
     : [...rawSections.slice(0, 4), { id: 'category_products', visible: true }, ...rawSections.slice(4)];
+  const sections = withCatProducts.some((s: any) => s.id === 'vendors')
+    ? withCatProducts
+    : [...withCatProducts.slice(0, 2), { id: 'vendors', visible: true }, ...withCatProducts.slice(2)];
 
   const defaultPolicies = [
     { title: 'Sản phẩm an toàn', subtitle: '100% nguồn gốc rõ ràng', bgColor: '#FAF7CA', icon: '🛡️', href: '/chinh-sach#chinh-hang' },
@@ -162,6 +166,59 @@ export default function HomePageClient({
                 <div className="min-w-0">
                   <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-snug">{policy.title}</h3>
                   <p className="text-xs text-gray-600 mt-0.5 truncate">{policy.subtitle}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.id === 'vendors') {
+      if (!vendors || vendors.length === 0) return null;
+      return (
+        <section key={`sec-vendors-${idx}`} className="bg-white rounded-3xl border border-gray-100 p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-1.5">
+                <span>🏬 Gian Hàng Nổi Bật</span>
+              </h2>
+              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-[10px] font-bold border border-orange-200">
+                Chính hãng
+              </span>
+            </div>
+            <Link
+              href="/shop"
+              className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-bold hover:underline transition shrink-0"
+              style={{ color: accent }}
+            >
+              <span>Xem tất cả</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 scrollbar-none snap-x snap-mandatory">
+            {vendors.map((v: any) => (
+              <Link
+                key={v.id}
+                href={`/shop/${v.handle || v.id}`}
+                className="group snap-start shrink-0 w-36 sm:w-40 p-3 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-[#ff7f5c]/40 hover:shadow-md transition-all flex flex-col items-center text-center gap-2"
+              >
+                <div className="w-14 h-14 rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm shrink-0">
+                  <img
+                    src={v.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
+                    alt={v.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="w-full min-w-0">
+                  <h3 className="font-bold text-gray-900 text-xs truncate group-hover:text-[#ff7f5c] transition">
+                    {v.name}
+                  </h3>
+                  <p className="text-[10px] font-semibold text-gray-400 mt-0.5">
+                    {v.product_count || 0} sản phẩm
+                  </p>
                 </div>
               </Link>
             ))}
@@ -402,49 +459,6 @@ export default function HomePageClient({
   return (
     <div className="space-y-12 rounded-3xl p-1" style={pageStyle}>
       {sections.map((sec: any, idx: number) => renderSection(sec, idx))}
-
-      {vendors.length > 0 && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-xs font-bold mb-1 border border-orange-200">
-                🏪 Sàn Marketplace Mèo Cưng
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black">Gian Hàng Đối Tác Nổi Bật</h2>
-              <p className="text-xs sm:text-sm opacity-70 mt-0.5">
-                Các cửa hàng thú cưng chính hãng đang mở bán trực tiếp trên sàn Mèo Cưng
-              </p>
-            </div>
-            <Link href="/shop" className="inline-flex items-center gap-1 text-sm font-bold transition group" style={{ color: accent }}>
-              <span>Xem tất cả Gian hàng</span>
-              <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {vendors.slice(0, 8).map((v: any) => (
-              <Link
-                key={v.id}
-                href={`/shop/${v.handle}`}
-                className="group p-4 rounded-2xl border border-gray-200 bg-white hover:shadow-lg hover:-translate-y-0.5 transition-all flex items-center gap-3.5"
-              >
-                <img
-                  src={v.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
-                  alt={v.name}
-                  className="w-14 h-14 rounded-2xl object-cover border border-gray-100 shadow-sm shrink-0"
-                />
-                <div className="min-w-0 flex-1">
-                  <h3 className="font-bold text-gray-900 text-sm truncate group-hover:text-[#ff7f5c] transition">{v.name}</h3>
-                  <p className="text-[11px] text-gray-500 truncate mt-0.5">{v.address || 'Chính hãng'}</p>
-                  <span className="inline-block text-[10px] font-bold mt-1" style={{ color: accent }}>
-                    {v.product_count || 0} sản phẩm →
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

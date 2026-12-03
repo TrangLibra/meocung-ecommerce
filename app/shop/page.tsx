@@ -17,7 +17,7 @@ async function getApprovedVendors() {
       SELECT v.*,
         (SELECT COUNT(*)::int FROM product p WHERE p.deleted_at IS NULL AND (p.metadata->>'vendor_id' = v.id OR LOWER(COALESCE(p.metadata->>'vendor','')) = LOWER(v.name))) AS product_count
       FROM marketplace_vendors v
-      WHERE v.deleted_at IS NULL AND v.status = 'approved'
+      WHERE v.deleted_at IS NULL AND v.status = 'approved' AND v.id <> 'vendor_meocung_official'
       ORDER BY v.created_at ASC
     `);
     return res.rows || [];

@@ -16,6 +16,7 @@ export interface NeonProduct {
   actual_weight?: string;
   inventory: number;
   vendor: string;
+  vendor_id?: string;
   status: string;
   publish_date: string | null;
   expiry_date: string | null;
@@ -24,6 +25,7 @@ export interface NeonProduct {
   public_meta: Record<string, string>;
   private_meta: Record<string, string>;
   image: string;
+  video_url?: string;
   description: string;
   created_at: string;
   updated_at: string;
@@ -84,6 +86,7 @@ function mapProductRow(r: any): NeonProduct {
     actual_weight: String(meta.actual_weight || ''),
     inventory: Number(meta.inventory ?? 50),
     vendor: String(meta.vendor || 'Mèo Cưng Official'),
+    vendor_id: String(meta.vendor_id || ''),
     status: String(r.status || 'published'),
     publish_date: meta.publish_date ? String(meta.publish_date) : null,
     expiry_date: meta.expiry_date ? String(meta.expiry_date) : null,
@@ -92,6 +95,7 @@ function mapProductRow(r: any): NeonProduct {
     public_meta: meta.public_meta && typeof meta.public_meta === 'object' ? meta.public_meta : {},
     private_meta: meta.private_meta && typeof meta.private_meta === 'object' ? meta.private_meta : {},
     image: String(r.thumbnail || ''),
+    video_url: String(meta.video_url || ''),
     description: String(r.description || ''),
     created_at: r.created_at ? new Date(r.created_at).toISOString() : new Date().toISOString(),
     updated_at: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString(),
@@ -139,12 +143,14 @@ export async function upsertNeonProduct(input: Partial<NeonProduct> & { name: st
     category,
     category_name: categoryName,
     vendor,
+    vendor_id: input.vendor_id || '',
     publish_date: input.publish_date || null,
     expiry_date: input.expiry_date || null,
     channels: Array.isArray(input.channels) ? input.channels : ['Web Storefront'],
     attributes: input.attributes || {},
     public_meta: input.public_meta || {},
     private_meta: input.private_meta || {},
+    video_url: input.video_url || '',
   };
 
   const { rows } = await pool.query(

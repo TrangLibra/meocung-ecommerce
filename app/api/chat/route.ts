@@ -3,6 +3,7 @@ import {
   GEMINI_TOOLS,
   mapPostsToSuggestions,
   mapProductsToSuggestions,
+  mapShopsToSuggestions,
   SYSTEM_INSTRUCTION,
   ToolExecutionAccumulator,
 } from '@/lib/chatbot';
@@ -247,7 +248,7 @@ export async function POST(request: Request) {
 
   const stream = new ReadableStream({
     async start(controller) {
-      const acc: ToolExecutionAccumulator = { products: [], posts: [] };
+      const acc: ToolExecutionAccumulator = { products: [], posts: [], shops: [] };
       let closed = false;
 
       const safeEnqueue = (chunk: Uint8Array) => {
@@ -325,6 +326,7 @@ export async function POST(request: Request) {
               encodeSSE('meta', {
                 products: mapProductsToSuggestions(acc.products),
                 posts: mapPostsToSuggestions(acc.posts),
+                shops: mapShopsToSuggestions(acc.shops),
                 source: 'gemini-agentic',
               })
             );
@@ -422,6 +424,7 @@ export async function POST(request: Request) {
           encodeSSE('meta', {
             products: mapProductsToSuggestions(acc.products),
             posts: mapPostsToSuggestions(acc.posts),
+            shops: mapShopsToSuggestions(acc.shops),
             source: 'gemini-agentic',
           })
         );

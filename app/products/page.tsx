@@ -19,10 +19,20 @@ function ProductsContent() {
     let list = liveProducts;
 
     if (query) {
-      list = list.filter((p) =>
-        p.name.toLowerCase().includes(query.toLowerCase()) ||
-        p.description.toLowerCase().includes(query.toLowerCase())
-      );
+      const norm = (s: string) =>
+        s
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[đĐ]/g, 'd')
+          .toLowerCase()
+          .trim();
+      const qTokens = norm(query).split(/\s+/).filter(Boolean);
+      list = list.filter((p) => {
+        const hay = norm(
+          `${p.name || ''} ${p.description || ''} ${p.categoryName || ''} ${p.vendorName || ''} ${(p as any).vendor || ''}`
+        );
+        return qTokens.every((t) => hay.includes(t));
+      });
     }
 
     if (selectedCategory !== 'all') {

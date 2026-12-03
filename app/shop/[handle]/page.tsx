@@ -25,6 +25,7 @@ export default async function VendorShopPage({ params }: { params: { handle: str
     `SELECT id, title as name, handle as slug, thumbnail as image, description, metadata
      FROM product
      WHERE deleted_at IS NULL
+       AND COALESCE(status, 'published') = 'published'
        AND (metadata->>'vendor_id' = $1 OR LOWER(COALESCE(metadata->>'vendor','')) = LOWER($2))
      ORDER BY created_at DESC`,
     [vendor.id, vendor.name]

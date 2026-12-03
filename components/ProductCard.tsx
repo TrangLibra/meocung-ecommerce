@@ -35,9 +35,10 @@ export default function ProductCard({ product }: { product: Product }) {
           <div className="flex items-center justify-between text-[11px] text-gray-400">
             <Link
               href={(product as any).vendor_id ? `/shop/${(product as any).vendor_id}` : '/shop'}
-              className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-[#ff7f5c] transition truncate max-w-[70%]"
+              className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-[#ff7f5c] transition truncate max-w-[72%]"
+              title={`Xem gian hàng ${product.vendorName || (product as any).vendor || 'Mèo Cưng Official'}`}
             >
-              🏪 {product.vendorName || (product as any).vendor || 'Mèo Cưng Mall'}
+              🏬 {product.vendorName || (product as any).vendor || 'Mèo Cưng Official'}
             </Link>
             <div className="flex items-center gap-1 text-amber-500">
               <Star className="w-3 h-3 fill-amber-500" />

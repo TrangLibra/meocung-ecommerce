@@ -80,15 +80,25 @@ export async function GET(request: NextRequest) {
     }
 
     const res = await pool.query(
-      `SELECT id, title as name, handle as slug, thumbnail as image, description, metadata, created_at
+      `SELECT id, title as name, handle as slug, thumbnail as image, description, status, metadata, created_at
        FROM product
        WHERE deleted_at IS NULL
+         AND COALESCE(status, 'published') = 'published'
        ORDER BY created_at DESC`
     );
 
+    const includeAll = searchParams.get('include_all') === '1';
     const formattedProducts = res.rows
-      .map((p, idx) => formatProductRow(p, idx))
-      .filter((p) => !vendorId || p.vendor_id === vendorId);
+      .map((p, idx) => {
+        const rawVendorId = String(p?.metadata?.vendor_id || '').trim();
+        return { ...formatProductRow(p, idx), _rawVendorId: rawVendorId };
+      })
+      .filter((p) => {
+        if (vendorId) return p.vendor_id === vendorId;
+        if (includeAll) return true;
+        return Boolean(p._rawVendorId && p._rawVendorId !== 'vendor_meocung_official');
+      })
+      .map(({ _rawVendorId, ...rest }) => rest);
     return NextResponse.json({ products: formattedProducts, count: formattedProducts.length }, { headers: corsHeaders });
   } catch (err: any) {
     console.error('Error querying products from PostgreSQL:', err);
@@ -131,21 +141,28 @@ export async function POST(request: NextRequest) {
       attributes: Array.isArray(body.attributes) ? body.attributes : [],
     };
 
+    const rawStatus = typeof body.status === 'string' ? body.status.trim() : '';
+    const status =
+      rawStatus === 'published' || rawStatus === 'rejected' || rawStatus === 'draft' || rawStatus === 'proposed'
+        ? rawStatus
+        : 'published';
+
     await pool.query(
       `INSERT INTO product (id, title, handle, thumbnail, description, metadata, status, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'published', NOW(), NOW())
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, NOW(), NOW())
        ON CONFLICT (id) DO UPDATE SET
          title = EXCLUDED.title,
          handle = EXCLUDED.handle,
          thumbnail = EXCLUDED.thumbnail,
          description = EXCLUDED.description,
          metadata = EXCLUDED.metadata,
+         status = EXCLUDED.status,
          updated_at = NOW()`,
-      [id, name, slug, image, description, JSON.stringify(metadata)]
+      [id, name, slug, image, description, JSON.stringify(metadata), status]
     );
 
     return NextResponse.json(
-      { success: true, product: { id, name, slug, image, description, ...metadata } },
+      { success: true, product: { id, name, slug, image, description, status, ...metadata } },
       { status: 201, headers: corsHeaders }
     );
   } catch (err: any) {

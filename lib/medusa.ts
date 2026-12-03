@@ -47,20 +47,20 @@ export async function getMedusaProducts(limit = 12): Promise<Product[]> {
     }
   }
 
-  // 2. Gọi API Route nội bộ Medusa Engine trên Vercel
+  // 2. Gọi API Route nội bộ Medusa Engine trên Vercel (Pure Marketplace: chỉ lấy SP của Seller)
   try {
     const host = typeof window !== 'undefined' ? window.location.origin : (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
     const res = await fetch(`${host}/api/medusa/products`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      if (data && Array.isArray(data.products) && data.products.length > 0) {
+      if (data && Array.isArray(data.products)) {
         return data.products;
       }
     }
   } catch (_) {}
 
-  // 3. Fallback sang Medusa Backend độc lập hoặc Mock PRODUCTS
-  return PRODUCTS;
+  // 3. Pure Marketplace: không fallback sang mock PRODUCTS của sàn
+  return [];
 }
 
 /**

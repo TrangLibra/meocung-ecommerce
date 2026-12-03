@@ -84,12 +84,29 @@ export async function OPTIONS() {
 export async function GET(request: NextRequest) {
   try {
     await ensureCommerceRulesTable();
-    await pool.query(`ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;`);
+    await pool.query(`
+      ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ NULL;
+      ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS vendor_id TEXT NOT NULL DEFAULT '';
+    `);
     const { searchParams } = new URL(request.url);
     const ruleType = searchParams.get('rule_type');
-    const res = ruleType
-      ? await pool.query(`SELECT * FROM commerce_rules WHERE rule_type = $1 AND deleted_at IS NULL ORDER BY id DESC`, [ruleType])
-      : await pool.query(`SELECT * FROM commerce_rules WHERE deleted_at IS NULL ORDER BY id DESC`);
+    const vendorId = (searchParams.get('vendor_id') || '').trim();
+    const conditions = ['deleted_at IS NULL'];
+    const params: any[] = [];
+    if (ruleType) {
+      params.push(ruleType);
+      conditions.push(`rule_type = $${params.length}`);
+    }
+    if (vendorId) {
+      params.push(vendorId);
+      conditions.push(`vendor_id = $${params.length}`);
+    } else {
+      conditions.push(`COALESCE(vendor_id, '') = ''`);
+    }
+    const res = await pool.query(
+      `SELECT * FROM commerce_rules WHERE ${conditions.join(' AND ')} ORDER BY id DESC`,
+      params
+    );
     return NextResponse.json({ rules: res.rows }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
@@ -99,15 +116,17 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     await ensureCommerceRulesTable();
+    await pool.query(`ALTER TABLE commerce_rules ADD COLUMN IF NOT EXISTS vendor_id TEXT NOT NULL DEFAULT '';`);
     const body = await request.json();
     if (!body.rule_type || !body.name) {
       return NextResponse.json({ error: 'Thiếu rule_type hoặc name' }, { status: 400, headers: corsHeaders });
     }
+    const vendorId = typeof body.vendor_id === 'string' ? body.vendor_id.trim() : '';
     const res = await pool.query(
-      `INSERT INTO commerce_rules (rule_type, name, config, is_active)
-       VALUES ($1, $2, $3::jsonb, $4)
+      `INSERT INTO commerce_rules (rule_type, name, config, is_active, vendor_id)
+       VALUES ($1, $2, $3::jsonb, $4, $5)
        RETURNING *`,
-      [body.rule_type, body.name, JSON.stringify(body.config || {}), body.is_active !== false]
+      [body.rule_type, body.name, JSON.stringify(body.config || {}), body.is_active !== false, vendorId]
     );
     return NextResponse.json({ rule: res.rows[0] }, { status: 201, headers: corsHeaders });
   } catch (err: any) {

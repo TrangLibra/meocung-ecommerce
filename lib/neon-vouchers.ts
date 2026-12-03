@@ -17,6 +17,8 @@ export interface NeonVoucher {
   expires_at: string | null;
   is_active: boolean;
   applicable_products: string[];
+  vendor_id?: string;
+  vendor_name?: string;
   created_at: string;
   updated_at: string;
 }
@@ -58,7 +60,9 @@ async function ensureVoucherTable(): Promise<void> {
     );
   `);
   await pool.query(
-    `ALTER TABLE "voucher" ADD COLUMN IF NOT EXISTS "applicable_products" jsonb NOT NULL DEFAULT '[]'::jsonb;`
+    `ALTER TABLE "voucher" ADD COLUMN IF NOT EXISTS "applicable_products" jsonb NOT NULL DEFAULT '[]'::jsonb;
+     ALTER TABLE "voucher" ADD COLUMN IF NOT EXISTS "vendor_id" text NOT NULL DEFAULT '';
+     ALTER TABLE "voucher" ADD COLUMN IF NOT EXISTS "vendor_name" text NOT NULL DEFAULT '';`
   );
   globalForVoucherPg.__meocungVoucherTableReady = true;
 }
@@ -81,6 +85,8 @@ function mapRow(row: any): NeonVoucher {
     applicable_products: Array.isArray(row.applicable_products)
       ? row.applicable_products.map(String)
       : [],
+    vendor_id: row.vendor_id ? String(row.vendor_id) : '',
+    vendor_name: row.vendor_name ? String(row.vendor_name) : '',
     created_at: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
     updated_at: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
   };
@@ -125,6 +131,8 @@ export async function createNeonVoucher(input: {
   expires_at?: string | null;
   is_active?: boolean;
   applicable_products?: string[];
+  vendor_id?: string;
+  vendor_name?: string;
 }): Promise<NeonVoucher> {
   await ensureVoucherTable();
   const pool = getPool();
@@ -157,10 +165,13 @@ export async function createNeonVoucher(input: {
     ? input.applicable_products.map(String).filter(Boolean)
     : [];
 
+  const vendorId = String(input.vendor_id || '').trim();
+  const vendorName = String(input.vendor_name || '').trim();
+
   const { rows } = await pool.query(
     `INSERT INTO "voucher" (
-      "code", "title", "type", "discount_value", "min_order", "max_uses", "expires_at", "is_active", "applicable_products", "created_at", "updated_at"
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, now(), now())
+      "code", "title", "type", "discount_value", "min_order", "max_uses", "expires_at", "is_active", "applicable_products", "vendor_id", "vendor_name", "created_at", "updated_at"
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, now(), now())
     RETURNING *`,
     [
       code,
@@ -172,6 +183,8 @@ export async function createNeonVoucher(input: {
       expiresAt,
       input.is_active !== false,
       JSON.stringify(applicableProducts),
+      vendorId,
+      vendorName,
     ]
   );
   return mapRow(rows[0]);

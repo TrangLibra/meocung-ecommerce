@@ -20,14 +20,7 @@ export async function GET(request: Request) {
   const started = Date.now();
 
   try {
-    const [meiliRes, neonProducts] = await Promise.all([
-      searchProductsWithMeilisearch({ query, category, limit }).catch(() => ({
-        hits: [],
-        estimatedTotalHits: 0,
-        processingTimeMs: 0,
-      })),
-      listNeonProducts().catch(() => []),
-    ]);
+    const neonProducts = await listNeonProducts().catch(() => []);
 
     const qNorm = normalizeVn(query);
     const catNorm = normalizeVn(category);
@@ -35,12 +28,15 @@ export async function GET(request: Request) {
 
     const neonHits = neonProducts
       .filter((p) => {
+        // Pure Marketplace: only show published real Seller products
+        if (p.status && p.status !== 'published') return false;
+        if (!p.vendor_id || p.vendor_id === 'vendor_meocung_official') return false;
         if (catNorm && catNorm !== 'all' && catNorm !== 'tat ca') {
           const pCat = normalizeVn(`${p.category} ${p.category_name}`);
           if (!pCat.includes(catNorm)) return false;
         }
         if (!tokens.length) return true;
-        const hay = normalizeVn(`${p.name} ${p.sku} ${p.category_name} ${p.description} ${p.weight}`);
+        const hay = normalizeVn(`${p.name} ${p.sku} ${p.category_name} ${p.vendor || ''} ${p.description} ${p.weight}`);
         return tokens.every((t) => hay.includes(t));
       })
       .map((p) => ({
@@ -49,7 +45,9 @@ export async function GET(request: Request) {
         price: p.price,
         originalPrice: p.price,
         category: p.category,
-        categoryName: p.category_name || 'Sản phẩm Mèo Cưng',
+        categoryName: p.category_name || 'Sản phẩm thú cưng',
+        vendor: p.vendor || 'Gian hàng đối tác',
+        vendor_id: p.vendor_id || '',
         image: p.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=400&auto=format&fit=crop&q=80',
         weight: p.weight,
         description: p.description,
@@ -62,7 +60,7 @@ export async function GET(request: Request) {
     const mergedHits: any[] = [];
     // Sort neonHits by price ascending so the representative item shows the starting price (Size M)
     const sortedNeonHits = [...neonHits].sort((a, b) => (a.price || 0) - (b.price || 0));
-    for (const item of [...sortedNeonHits, ...(meiliRes.hits || [])]) {
+    for (const item of sortedNeonHits) {
       const cleanName = stripSizeSuffix(item.name || '');
       const key = normalizeVn(cleanName || item.id || '');
       if (!key || seen.has(key)) continue;
@@ -76,7 +74,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       hits: mergedHits,
-      estimatedTotalHits: Math.max(mergedHits.length, neonHits.length + (meiliRes.estimatedTotalHits || 0)),
+      estimatedTotalHits: neonHits.length,
       processingTimeMs: Date.now() - started,
     });
   } catch {

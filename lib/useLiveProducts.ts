@@ -18,18 +18,18 @@ function normalizeKey(str: string): string {
 }
 
 export function useLiveProducts(): Product[] {
-  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [products, setProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     let active = true;
 
     const fetchLive = async () => {
       try {
-        const res = await fetch('/api/admin/products', { cache: 'no-store' });
+        const res = await fetch('/api/medusa/products', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         const rows = Array.isArray(data?.products) ? data.products : [];
-        if (!active || rows.length === 0) return;
+        if (!active) return;
 
         // Sort ascending by price so grouped sizes display the starting price
         const sorted = [...rows].sort((a: any, b: any) => (Number(a.price) || 0) - (Number(b.price) || 0));
@@ -44,29 +44,23 @@ export function useLiveProducts(): Product[] {
           merged.push({
             id: String(r.id),
             name: cleanName || String(r.name || ''),
-            categorySlug: String(r.category || 'thuc-an-hat'),
-            categoryName: String(r.category_name || 'Sản phẩm Mèo Cưng'),
+            categorySlug: String(r.categorySlug || r.category || 'thuc-an-hat'),
+            categoryName: String(r.categoryName || r.category_name || 'Sản phẩm thú cưng'),
             price: Number(r.price) || 0,
-            originalPrice: Number(r.price) || 0,
+            originalPrice: Number(r.originalPrice || r.price) || 0,
             weight: String(r.weight || '1kg'),
             image: String(r.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800&auto=format&fit=crop&q=80'),
             description: String(r.description || ''),
-            rating: 5,
+            rating: Number(r.rating) || 5,
             reviews: 12,
-            sold: 25,
-            soldCount: 25,
+            sold: Number(r.soldCount) || 25,
+            soldCount: Number(r.soldCount) || 25,
             inStock: (Number(r.inventory) || 0) > 0,
             tag: r.sku || undefined,
+            vendorName: String(r.vendor || 'Gian hàng đối tác'),
+            vendor: String(r.vendor || 'Gian hàng đối tác'),
+            vendor_id: String(r.vendor_id || ''),
           } as Product);
-        }
-
-        // Keep static products that aren't already in Neon
-        for (const sp of PRODUCTS) {
-          const key = normalizeKey(stripSizeSuffix(sp.name));
-          if (!seen.has(key)) {
-            seen.add(key);
-            merged.push(sp);
-          }
         }
 
         if (active) setProducts(merged);
@@ -76,13 +70,11 @@ export function useLiveProducts(): Product[] {
     };
 
     fetchLive();
-    const timer = setInterval(fetchLive, 15000);
     const onFocus = () => fetchLive();
     window.addEventListener('focus', onFocus);
 
     return () => {
       active = false;
-      clearInterval(timer);
       window.removeEventListener('focus', onFocus);
     };
   }, []);
