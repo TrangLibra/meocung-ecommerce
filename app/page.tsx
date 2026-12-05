@@ -98,14 +98,14 @@ async function getSellerProductsDirect(): Promise<Product[]> {
 
 export default async function HomePage() {
   const [banners, neonPosts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
-    getPayloadBanners(),
-    getNeonNewsPosts(6),
-    getSellerProductsDirect(),
-    getHomeHeroConfig(),
-    getLiveBanners(),
-    getApprovedVendors(),
+    getPayloadBanners().catch(() => []),
+    getNeonNewsPosts(6).catch(() => []),
+    getSellerProductsDirect().catch(() => []),
+    getHomeHeroConfig().catch(() => null),
+    getLiveBanners().catch(() => []),
+    getApprovedVendors().catch(() => []),
   ]);
-  const posts = neonPosts && neonPosts.length > 0 ? neonPosts : await getPayloadPosts(6);
+  const posts = Array.isArray(neonPosts) && neonPosts.length > 0 ? neonPosts : await getPayloadPosts(6).catch(() => []);
 
   const initialBanner = {
     badge: homeCfg?.hero_badge || banners[0]?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
