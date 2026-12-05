@@ -1,5 +1,5 @@
 import { getPayloadPosts, getPayloadBanners } from '@/lib/payload';
-import { getNeonNewsPosts } from '@/lib/neon-posts';
+import { listNeonNewsPosts } from '@/lib/neon-posts';
 import { getMedusaProducts } from '@/lib/medusa';
 import type { Product } from '@/lib/products';
 import HomePageClient from '@/components/HomePageClient';
@@ -99,7 +99,7 @@ async function getSellerProductsDirect(): Promise<Product[]> {
 export default async function HomePage() {
   const [banners, neonPosts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
     getPayloadBanners().catch(() => []),
-    getNeonNewsPosts(6).catch(() => []),
+    listNeonNewsPosts().then((list) => list.slice(0, 6)).catch(() => []),
     getSellerProductsDirect().catch(() => []),
     getHomeHeroConfig().catch(() => null),
     getLiveBanners().catch(() => []),
