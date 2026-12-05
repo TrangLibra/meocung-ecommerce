@@ -23,8 +23,8 @@ export async function GET() {
   try {
     const [prodRes, orderRes, userRes, postRes, catRes, revRes] = await Promise.all([
       pool.query('SELECT COUNT(*)::int AS cnt FROM product WHERE deleted_at IS NULL').catch(() => ({ rows: [{ cnt: 0 }] })),
-      pool.query('SELECT COUNT(*)::int AS cnt, COALESCE(SUM(grand_total), 0)::bigint AS revenue FROM orders').catch(() => ({ rows: [{ cnt: 0, revenue: 0 }] })),
-      pool.query('SELECT COUNT(*)::int AS cnt FROM storefront_user').catch(() => ({ rows: [{ cnt: 0 }] })),
+      pool.query("SELECT COUNT(*)::int AS cnt, COALESCE(SUM(total_amount), 0)::bigint AS revenue FROM orders WHERE deleted_at IS NULL AND order_status <> 'cancelled'").catch(() => ({ rows: [{ cnt: 0, revenue: 0 }] })),
+      pool.query("SELECT COUNT(*)::int AS cnt FROM users WHERE role = 'customer' AND deleted_at IS NULL").catch(() => ({ rows: [{ cnt: 0 }] })),
       pool.query('SELECT COUNT(*)::int AS cnt FROM posts').catch(() => ({ rows: [{ cnt: 0 }] })),
       pool.query('SELECT COUNT(*)::int AS cnt FROM product_category WHERE deleted_at IS NULL').catch(() => ({ rows: [{ cnt: 0 }] })),
       pool.query('SELECT COUNT(*)::int AS cnt FROM reviews').catch(() => ({ rows: [{ cnt: 0 }] })),
