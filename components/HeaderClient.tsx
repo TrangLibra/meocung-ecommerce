@@ -288,7 +288,7 @@ export default function HeaderClient() {
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <a
             href={`tel:${(siteCfg.hotline || '0382542737').replace(/\s+/g, '')}`}
-            className="hidden sm:flex items-center gap-2 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200"
+            className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200"
             style={{ color: siteCfg.primary_color || '#ff7f5c' }}
           >
             <Phone className="w-4 h-4 animate-bounce" />
@@ -391,17 +391,17 @@ export default function HeaderClient() {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-gray-200 hover:border-[#ff7f5c] hover:text-[#ff7f5c] text-gray-700 text-xs font-bold transition"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-full border border-gray-200 hover:border-[#ff7f5c] hover:text-[#ff7f5c] text-gray-700 text-xs font-bold transition whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5" />
                   <span>Đăng nhập</span>
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold transition shadow-sm"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full bg-[#ff7f5c] hover:bg-[#f0643d] text-white text-xs font-bold transition shadow-sm whitespace-nowrap"
                 >
                   <User className="w-3.5 h-3.5" />
                   <span>Đăng ký</span>
