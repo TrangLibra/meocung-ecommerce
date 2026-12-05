@@ -1,4 +1,5 @@
 import { getPayloadPosts, getPayloadBanners } from '@/lib/payload';
+import { getNeonNewsPosts } from '@/lib/neon-posts';
 import { getMedusaProducts } from '@/lib/medusa';
 import type { Product } from '@/lib/products';
 import HomePageClient from '@/components/HomePageClient';
@@ -96,14 +97,15 @@ async function getSellerProductsDirect(): Promise<Product[]> {
 }
 
 export default async function HomePage() {
-  const [banners, posts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
+  const [banners, neonPosts, products, homeCfg, liveBanners, approvedVendors] = await Promise.all([
     getPayloadBanners(),
-    getPayloadPosts(6),
+    getNeonNewsPosts(6),
     getSellerProductsDirect(),
     getHomeHeroConfig(),
     getLiveBanners(),
     getApprovedVendors(),
   ]);
+  const posts = neonPosts && neonPosts.length > 0 ? neonPosts : await getPayloadPosts(6);
 
   const initialBanner = {
     badge: homeCfg?.hero_badge || banners[0]?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
