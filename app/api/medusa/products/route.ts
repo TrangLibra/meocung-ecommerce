@@ -25,9 +25,17 @@ function formatProductRow(p: any, idx = 0) {
   const price = Number(meta.price ?? defaultPrice);
   const originalPrice = Number(meta.originalPrice ?? Math.round(price * 1.15));
   const titleLower = String(p.name || p.title || '').toLowerCase();
+  const rawCat = typeof meta.category === 'string' ? meta.category : '';
   const catSlug =
-    meta.category ||
-    (titleLower.includes('pate') ? 'pate-cho-meo' : titleLower.includes('cat') || titleLower.includes('cát') ? 'cat-ve-sinh' : 'thuc-an-hat');
+    rawCat && rawCat !== 'thuc-an-hat'
+      ? rawCat
+      : /pate|súp thưởng|sup thuong|churu|nekko|snappy tom|sheba/.test(titleLower)
+      ? 'pate-cho-meo'
+      : /cát\b|cat ve sinh|tofu|bentonite|đậu nành|dau nanh/.test(titleLower)
+      ? 'cat-ve-sinh'
+      : /áo\b|balo|nhà cây|cat tree|bàn cào|cần câu|đồ chơi|nệm|bát ăn|vòng cổ|máy lọc|nhà vệ sinh|chuồng|lược|kìm|yếm|dây dắt|túi vận chuyển/.test(titleLower)
+      ? 'phu-kien'
+      : rawCat || 'thuc-an-hat';
   const catNames: Record<string, string> = {
     'thuc-an-hat': 'Thức ăn hạt',
     'pate-cho-meo': 'Pate cho mèo',

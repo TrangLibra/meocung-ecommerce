@@ -67,10 +67,18 @@ async function getSellerProductsDirect(): Promise<Product[]> {
       'cat-ve-sinh': 'Cát vệ sinh',
       'phu-kien': 'Phụ kiện & Đồ chơi',
     };
+    const inferCategorySlug = (title: string, rawCat?: string) => {
+      const t = title.toLowerCase();
+      if (rawCat && rawCat !== 'thuc-an-hat') return rawCat;
+      if (/pate|súp thưởng|sup thuong|churu|nekko|snappy tom|sheba/.test(t)) return 'pate-cho-meo';
+      if (/cát\b|cat ve sinh|tofu|bentonite|đậu nành|dau nanh/.test(t)) return 'cat-ve-sinh';
+      if (/áo\b|balo|nhà cây|cat tree|bàn cào|cần câu|đồ chơi|nệm|bát ăn|vòng cổ|máy lọc|nhà vệ sinh|chuồng|lược|kìm|yếm|dây dắt|túi vận chuyển/.test(t)) return 'phu-kien';
+      return rawCat || 'thuc-an-hat';
+    };
     return (res.rows || []).map((p: any, idx: number) => {
       const meta = p.metadata || {};
       const price = Number(meta.price ?? 150000);
-      const catSlug = meta.category || 'thuc-an-hat';
+      const catSlug = inferCategorySlug(String(p.name || ''), meta.category);
       return {
         id: String(p.id),
         name: String(p.name || 'Sản phẩm'),
@@ -84,7 +92,7 @@ async function getSellerProductsDirect(): Promise<Product[]> {
         vendor_id: String(meta.vendor_id || ''),
         image: String(p.image || 'https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=800'),
         categorySlug: catSlug,
-        categoryName: String(meta.categoryName || meta.category_name || catNames[catSlug] || 'Thức ăn hạt'),
+        categoryName: catNames[catSlug] || String(meta.categoryName || meta.category_name || 'Thức ăn hạt'),
         rating: 5.0,
         soldCount: 50 + idx * 5,
         inStock: Number(meta.inventory ?? 50) > 0,

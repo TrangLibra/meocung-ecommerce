@@ -285,10 +285,10 @@ export default function HeaderClient() {
         </div>
 
         {/* Actions: Hotline, Cart & Auth */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <a
             href={`tel:${(siteCfg.hotline || '0382542737').replace(/\s+/g, '')}`}
-            className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200"
+            className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200 whitespace-nowrap"
             style={{ color: siteCfg.primary_color || '#ff7f5c' }}
           >
             <Phone className="w-4 h-4 animate-bounce" />
