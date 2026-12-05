@@ -418,37 +418,116 @@ export default function HomePageClient({
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            {posts.slice(0, blogCount).map((post) => (
-              <article key={post.id} className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-200 flex flex-col">
-                <Link href={`/posts/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
-                  <img src={post.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                  {post.category && (
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold">
-                      {post.category}
-                    </span>
-                  )}
-                </Link>
-
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                  <h3 className="font-bold text-gray-900 text-sm sm:text-base line-clamp-2 transition leading-snug">
-                    <Link href={`/posts/${post.slug}`}>{post.title}</Link>
-                  </h3>
-
-                  <div className="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      <span>{post.date_created ? new Date(post.date_created).toLocaleDateString('vi-VN') : 'Mới cập nhật'}</span>
-                    </span>
-                    <Link href={`/posts/${post.slug}`} className="font-bold inline-flex items-center gap-0.5" style={{ color: accent }}>
-                      <span>Đọc tiếp</span>
-                      <ArrowRight className="w-3 h-3" />
+          {(() => {
+            const visiblePosts = posts.slice(0, blogCount);
+            const leadPost = visiblePosts[0];
+            const restPosts = visiblePosts.slice(1);
+            return (
+              <div className="space-y-5">
+                {leadPost && (
+                  <article className="group bg-white rounded-3xl border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-200 grid grid-cols-1 md:grid-cols-2">
+                    <Link href={`/posts/${leadPost.slug}`} className="block relative aspect-[16/10] md:aspect-auto md:min-h-[260px] overflow-hidden bg-gray-100">
+                      <img
+                        src={leadPost.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'}
+                        alt={leadPost.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        loading="lazy"
+                      />
+                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#ff7f5c] text-white text-[11px] font-bold shadow">
+                        ⭐ Bài viết nổi bật
+                      </span>
                     </Link>
+                    <div className="p-6 sm:p-8 flex flex-col justify-between space-y-4">
+                      <div className="space-y-2.5">
+                        {leadPost.category && (
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-[11px] font-bold border border-orange-100">
+                            {leadPost.category}
+                          </span>
+                        )}
+                        <h3 className="font-black text-gray-900 text-lg sm:text-2xl leading-snug line-clamp-2">
+                          <Link href={`/posts/${leadPost.slug}`} className="hover:text-[#ff7f5c] transition">
+                            {leadPost.title}
+                          </Link>
+                        </h3>
+                        <p className="text-xs sm:text-sm text-gray-600 line-clamp-3 leading-relaxed">
+                          {leadPost.excerpt || 'Khám phá bí quyết chăm sóc, dinh dưỡng và sức khỏe chuẩn khoa học dành cho mèo cưng của bạn.'}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+                        <span className="flex items-center gap-1.5 text-gray-400">
+                          <Calendar className="w-3.5 h-3.5" />
+                          <span>{leadPost.date_created ? new Date(leadPost.date_created).toLocaleDateString('vi-VN') : 'Mới cập nhật'}</span>
+                        </span>
+                        <Link
+                          href={`/posts/${leadPost.slug}`}
+                          className="px-4 py-2 rounded-full text-white font-bold inline-flex items-center gap-1 shadow-sm transition hover:opacity-90"
+                          style={{ backgroundColor: accent }}
+                        >
+                          <span>Đọc bài viết</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                )}
+
+                {restPosts.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {restPosts.map((post) => (
+                      <article key={post.id} className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-200 flex flex-col">
+                        <Link href={`/posts/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
+                          <img src={post.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                          {post.category && (
+                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold">
+                              {post.category}
+                            </span>
+                          )}
+                        </Link>
+
+                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                          <h3 className="font-bold text-gray-900 text-sm sm:text-base line-clamp-2 transition leading-snug">
+                            <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                          </h3>
+
+                          <div className="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50">
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3.5 h-3.5" />
+                              <span>{post.date_created ? new Date(post.date_created).toLocaleDateString('vi-VN') : 'Mới cập nhật'}</span>
+                            </span>
+                            <Link href={`/posts/${post.slug}`} className="font-bold inline-flex items-center gap-0.5" style={{ color: accent }}>
+                              <span>Đọc tiếp</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
                   </div>
+                )}
+
+                {/* Banner Quảng Cáo Bài Viết / Ưu Đãi Sàn */}
+                <div className="rounded-3xl bg-gradient-to-r from-[#ff7f5c] via-orange-500 to-amber-500 p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="space-y-1 text-center sm:text-left">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">
+                      🎁 Ưu đãi dành cho Sen mới
+                    </span>
+                    <h3 className="text-lg sm:text-2xl font-black">
+                      Săn Deal Hạt, Pate &amp; Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!
+                    </h3>
+                    <p className="text-xs sm:text-sm opacity-90">
+                      Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.
+                    </p>
+                  </div>
+                  <Link
+                    href="/products"
+                    className="shrink-0 px-6 py-3 rounded-full bg-white text-[#ff7f5c] font-extrabold text-xs sm:text-sm shadow-md hover:bg-orange-50 transition"
+                  >
+                    Khám phá ưu đãi →
+                  </Link>
                 </div>
-              </article>
-            ))}
-          </div>
+              </div>
+            );
+          })()}
         </section>
       );
     }
