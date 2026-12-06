@@ -85,8 +85,50 @@ export default function HomePageClient({
   ];
   const policies = Array.isArray(homeCfg?.policies) && homeCfg.policies.length === 4 ? homeCfg.policies : defaultPolicies;
 
+  const [inPreview, setInPreview] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.self !== window.top) setInPreview(true);
+    } catch {}
+  }, []);
+
+  const sectionTabMap: Record<string, string> = {
+    hero: 'page_home',
+    policies: 'page_home',
+    banners: 'page_home',
+    vendors: 'page_home_products',
+    categories: 'page_home_products',
+    category_products: 'page_home_products',
+    products: 'page_home_products',
+    blog: 'page_home_news',
+  };
+
   const renderSection = (sec: any, idx: number) => {
     if (sec.visible === false) return null;
+    const node = renderSectionInner(sec, idx);
+    if (!node || !inPreview) return node;
+    const targetTab = sectionTabMap[sec.id] || 'page_home';
+    return (
+      <div
+        key={`editable-${sec.id}-${idx}`}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent.postMessage({ type: 'MEOCUNG_SELECT_SECTION', tab: targetTab, section: sec.id }, '*');
+        }}
+        className="relative group/edit cursor-pointer rounded-3xl hover:ring-2 hover:ring-[#ff7f5c] hover:ring-offset-2 transition-all"
+        title="Bấm để chỉnh sửa khối này"
+      >
+        <span className="hidden group-hover/edit:inline-flex items-center gap-1 absolute top-2 right-2 z-30 px-2.5 py-1 rounded-full bg-[#ff7f5c] text-white text-[11px] font-bold shadow-md">
+          ✏️ Sửa khối này
+        </span>
+        {node}
+      </div>
+    );
+  };
+
+  const renderSectionInner = (sec: any, idx: number) => {
 
     if (sec.id === 'hero') {
       const heroText = homeCfg?.hero_text_color || '#ffffff';
