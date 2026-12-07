@@ -38,14 +38,28 @@ export default function InlineEditorOverlay({
   const [draft, setDraft] = useState<Record<string, any>>({});
   const [toast, setToast] = useState<string | null>(null);
 
+  const [canEdit, setCanEdit] = useState(false);
+
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
-    const hasEditParam =
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).get('edit') === '1';
+    let isAdmin = false;
+    try {
+      const raw =
+        localStorage.getItem('meocung_user') ||
+        localStorage.getItem('user') ||
+        localStorage.getItem('auth_user');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.role === 'admin' || parsed?.isAdmin === true) {
+          isAdmin = true;
+        }
+      }
+    } catch {}
+
     setIsIframe(inIframe);
-    if (inIframe || hasEditParam) {
-      setEditMode(true);
+    if (inIframe || isAdmin) {
+      setCanEdit(true);
+      if (inIframe) setEditMode(true);
     }
   }, []);
 
@@ -91,6 +105,10 @@ export default function InlineEditorOverlay({
     setEditingId(null);
     showToast('Đã cập nhật nội dung trực tiếp!');
   };
+
+  if (!canEdit) {
+    return null;
+  }
 
   if (!isIframe && !editMode) {
     return (
