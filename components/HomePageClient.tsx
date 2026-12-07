@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CATEGORIES, Product } from '@/lib/products';
 import FeaturedProductsSection from '@/components/FeaturedProductsSection';
 import ProductCard from '@/components/ProductCard';
+import InlineEditorOverlay from '@/components/InlineEditorOverlay';
 import { Sparkles, ArrowRight, BookOpen, Calendar, ChevronRight } from 'lucide-react';
 
 interface HomePageClientProps {
@@ -580,6 +581,12 @@ export default function HomePageClient({
   return (
     <div className="space-y-12 rounded-3xl p-1" style={pageStyle}>
       {sections.map((sec: any, idx: number) => renderSection(sec, idx))}
+      <InlineEditorOverlay
+        homeCfg={homeCfg}
+        sections={sections}
+        onUpdateCfg={(patch) => setHomeCfg((prev: any) => ({ ...prev, ...patch }))}
+        onUpdateSections={(next) => setHomeCfg((prev: any) => ({ ...prev, sections: next }))}
+      />
     </div>
   );
 }
