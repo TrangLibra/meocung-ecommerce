@@ -15,11 +15,35 @@ const homePool = new Pool({
 
 async function getHomeHeroConfig() {
   try {
-    const res = await homePool.query('SELECT pages_config, hotline FROM site_settings ORDER BY id ASC LIMIT 1');
-    const row = res.rows[0];
-    if (row?.pages_config?.home) {
-      return { ...row.pages_config.home, hotline: row.hotline || '0382 542 737' };
-    }
+    const [ssRes, hhRes, hpRes, hnRes] = await Promise.all([
+      homePool.query('SELECT pages_config, hotline, home_hero_title, home_products_per_cat, home_blog_count, home_promo_title FROM site_settings ORDER BY id ASC LIMIT 1').catch(() => ({ rows: [] })),
+      homePool.query('SELECT * FROM home_hero ORDER BY id ASC LIMIT 1').catch(() => ({ rows: [] })),
+      homePool.query('SELECT * FROM home_products ORDER BY id ASC LIMIT 1').catch(() => ({ rows: [] })),
+      homePool.query('SELECT * FROM home_news ORDER BY id ASC LIMIT 1').catch(() => ({ rows: [] })),
+    ]);
+    const row = ssRes.rows[0] || {};
+    const hh = hhRes.rows[0] || {};
+    const hp = hpRes.rows[0] || {};
+    const hn = hnRes.rows[0] || {};
+    const baseHome = row?.pages_config?.home || {};
+    return {
+      ...baseHome,
+      hotline: row.hotline || '0382 542 737',
+      hero_badge: hh.hero_badge || baseHome.hero_badge,
+      hero_title: hh.hero_title || row.home_hero_title || baseHome.hero_title,
+      hero_subtitle: hh.hero_subtitle || baseHome.hero_subtitle,
+      hero_btn_text: hh.hero_btn_text || baseHome.hero_btn_text,
+      hero_btn_link: hh.hero_btn_link || baseHome.hero_btn_link,
+      cat_title: hp.cat_title || baseHome.cat_title,
+      cat_subtitle: hp.cat_subtitle || baseHome.cat_subtitle,
+      products_per_cat: Number(row.home_products_per_cat || hp.products_per_cat || baseHome.products_per_cat || 4),
+      hide_empty_cats: hp.hide_empty_cats ?? baseHome.hide_empty_cats,
+      blog_title: hn.blog_title || baseHome.blog_title,
+      blog_count: Number(row.home_blog_count || hn.blog_count || baseHome.blog_count || 4),
+      show_promo_banner: hn.show_promo_banner ?? baseHome.show_promo_banner,
+      promo_title: hn.promo_title || row.home_promo_title || baseHome.promo_title,
+      promo_btn_text: hn.promo_btn_text || baseHome.promo_btn_text,
+    };
   } catch (_) {}
   return null;
 }
