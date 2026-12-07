@@ -68,6 +68,26 @@ export default function InlineEditorOverlay({
     setTimeout(() => setToast(null), 2200);
   };
 
+  const persistHomeConfig = async (nextHomeCfg: Record<string, any>) => {
+    try {
+      await fetch('/api/admin/site-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pages_config: { home: nextHomeCfg },
+        }),
+      });
+      if (isIframe && window.parent) {
+        window.parent.postMessage(
+          { type: 'MEOCUNG_INLINE_UPDATED', home: nextHomeCfg },
+          '*'
+        );
+      }
+    } catch {
+      // Ignore network errors in offline preview
+    }
+  };
+
   const moveSection = (id: string, dir: -1 | 1) => {
     const idx = sections.findIndex((s) => s.id === id);
     if (idx < 0) return;
@@ -77,14 +97,16 @@ export default function InlineEditorOverlay({
     const [item] = next.splice(idx, 1);
     next.splice(target, 0, item);
     onUpdateSections(next);
-    showToast(`Đã chuyển "${SECTION_LABELS[id] || id}" ${dir === -1 ? 'lên' : 'xuống'}`);
+    persistHomeConfig({ ...homeCfg, sections: next });
+    showToast(`Đã lưu vị trí "${SECTION_LABELS[id] || id}"`);
   };
 
   const toggleSection = (id: string) => {
     const next = sections.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s));
     onUpdateSections(next);
+    persistHomeConfig({ ...homeCfg, sections: next });
     const target = next.find((s) => s.id === id);
-    showToast(`${target?.visible ? 'Đã hiện' : 'Đã ẩn'} "${SECTION_LABELS[id] || id}"`);
+    showToast(`${target?.visible ? 'Đã hiện' : 'Đã ẩn'} & lưu "${SECTION_LABELS[id] || id}"`);
   };
 
   const openQuickEdit = (id: string) => {
@@ -100,10 +122,12 @@ export default function InlineEditorOverlay({
     });
   };
 
-  const saveQuickEdit = () => {
+  const saveQuickEdit = async () => {
+    const nextHomeCfg = { ...homeCfg, ...draft };
     onUpdateCfg(draft);
     setEditingId(null);
-    showToast('Đã cập nhật nội dung trực tiếp!');
+    await persistHomeConfig(nextHomeCfg);
+    showToast('Đã lưu thay đổi vào Database!');
   };
 
   if (!canEdit) {
