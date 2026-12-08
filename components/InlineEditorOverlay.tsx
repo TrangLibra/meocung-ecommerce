@@ -37,6 +37,8 @@ export default function InlineEditorOverlay({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, any>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const [canEdit, setCanEdit] = useState(false);
 
@@ -69,22 +71,31 @@ export default function InlineEditorOverlay({
   };
 
   const persistHomeConfig = async (nextHomeCfg: Record<string, any>) => {
+    setSaveState('saving');
+    setSaveError(null);
     try {
-      await fetch('/api/admin/site-settings', {
+      const res = await fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pages_config: { home: nextHomeCfg },
         }),
       });
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(errBody || `HTTP ${res.status}`);
+      }
+      setSaveState('saved');
       if (isIframe && window.parent) {
         window.parent.postMessage(
           { type: 'MEOCUNG_INLINE_UPDATED', home: nextHomeCfg },
           '*'
         );
       }
-    } catch {
-      // Ignore network errors in offline preview
+      setTimeout(() => setSaveState('idle'), 2500);
+    } catch (err: any) {
+      setSaveState('error');
+      setSaveError(err?.message || 'Không thể lưu thay đổi');
     }
   };
 
@@ -153,6 +164,17 @@ export default function InlineEditorOverlay({
       {/* Floating Bar */}
       <div className="fixed bottom-5 left-5 z-50 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-white shadow-2xl backdrop-blur">
         <span className="font-bold text-amber-400">⚡ Inline Editor</span>
+        {saveState === 'saving' && (
+          <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] text-amber-300">⏳ Đang lưu...</span>
+        )}
+        {saveState === 'saved' && (
+          <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-300">✅ Đã lưu</span>
+        )}
+        {saveState === 'error' && (
+          <span className="rounded bg-red-500/20 px-2 py-0.5 text-[11px] text-red-300" title={saveError || ''}>
+            ❌ Lỗi lưu
+          </span>
+        )}
         <span className="text-slate-400">|</span>
         <div className="flex flex-wrap gap-1">
           {sections.map((sec, idx) => (
