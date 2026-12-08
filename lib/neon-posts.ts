@@ -84,7 +84,7 @@ function mapPostRow(r: any): NeonNewsPost {
 export async function listNeonNewsPosts(): Promise<NeonNewsPost[]> {
   const pool = getPool();
   const { rows } = await pool.query(
-    `SELECT * FROM "posts" ORDER BY COALESCE("published_at", "created_at") DESC LIMIT 100`
+    `SELECT * FROM "posts" WHERE COALESCE("status", 'published') = 'published' ORDER BY COALESCE("published_at", "created_at") DESC LIMIT 100`
   );
   return rows.map(mapPostRow);
 }
