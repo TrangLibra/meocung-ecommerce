@@ -10,6 +10,7 @@ export interface InlineSectionItem {
 
 interface InlineEditorOverlayProps {
   homeCfg: any;
+  activeBanner?: any;
   sections: InlineSectionItem[];
   onUpdateCfg: (patch: Record<string, any>) => void;
   onUpdateSections: (next: InlineSectionItem[]) => void;
@@ -28,6 +29,7 @@ const SECTION_LABELS: Record<string, string> = {
 
 export default function InlineEditorOverlay({
   homeCfg,
+  activeBanner,
   sections,
   onUpdateCfg,
   onUpdateSections,
@@ -141,13 +143,13 @@ export default function InlineEditorOverlay({
   const openQuickEdit = (id: string) => {
     setEditingId(id);
     setDraft({
-      hero_badge: homeCfg?.hero_badge || '',
-      hero_title: homeCfg?.hero_title || '',
-      hero_subtitle: homeCfg?.hero_subtitle || '',
-      hero_btn_text: homeCfg?.hero_btn_text || '',
+      hero_badge: homeCfg?.hero_badge || activeBanner?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
+      hero_title: homeCfg?.hero_title || activeBanner?.title || 'Thức Ăn & Cẩm Nang Chăm Sóc Mèo Cưng Hoàn Hảo',
+      hero_subtitle: homeCfg?.hero_subtitle || activeBanner?.subtitle || '',
+      hero_btn_text: homeCfg?.hero_btn_text || activeBanner?.buttonText || 'Khám phá sản phẩm',
       products_per_cat: homeCfg?.products_per_cat ?? 4,
       blog_count: homeCfg?.blog_count ?? 4,
-      promo_title: homeCfg?.promo_title || '',
+      promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
   };
 
@@ -261,17 +263,43 @@ export default function InlineEditorOverlay({
       {editingId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-5 text-slate-900 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between border-b pb-2">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2">
               <h3 className="text-base font-bold">
                 ✏️ Sửa nhanh: {SECTION_LABELS[editingId] || editingId}
               </h3>
-              <button
-                type="button"
-                onClick={() => setEditingId(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => moveSection(editingId, -1)}
+                  className="rounded-lg border px-2 py-1 text-xs font-semibold hover:bg-slate-100"
+                  title="Đẩy khối này lên trên"
+                >
+                  ⬆️ Lên
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveSection(editingId, 1)}
+                  className="rounded-lg border px-2 py-1 text-xs font-semibold hover:bg-slate-100"
+                  title="Đẩy khối này xuống dưới"
+                >
+                  ⬇️ Xuống
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSection(editingId)}
+                  className="rounded-lg border px-2 py-1 text-xs font-semibold hover:bg-slate-100"
+                  title="Ẩn / Hiện khối này"
+                >
+                  👁️ Ẩn/Hiện
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(null)}
+                  className="ml-1 text-slate-400 hover:text-slate-700 font-bold"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
             <div className="space-y-3 text-sm">
