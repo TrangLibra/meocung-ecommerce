@@ -114,6 +114,12 @@ export default function HeaderClient() {
   }, []);
 
   useEffect(() => {
+    if (siteCfg?.primary_color && typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--primary', siteCfg.primary_color);
+    }
+  }, [siteCfg?.primary_color]);
+
+  useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
