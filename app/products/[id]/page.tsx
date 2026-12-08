@@ -7,6 +7,7 @@ import { useCart } from '@/context/CartContext';
 import { getProductDiscount, useActiveVouchers } from '@/lib/useActiveVouchers';
 import Link from 'next/link';
 import ProductCard from '@/components/ProductCard';
+import ProductImageGallery from '@/components/ProductImageGallery';
 import { ShoppingCart, Star, ShieldCheck, Truck, RotateCcw, Phone, Check, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const SIZE_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -244,10 +245,12 @@ export default function ProductDetailPage() {
 
       {/* Product Main Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 bg-white p-6 sm:p-10 rounded-3xl border border-gray-200">
-        {/* Left: Image */}
-        <div className="aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-100 relative">
-          <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
-        </div>
+        {/* Left: Auto-playing Multi-Image Gallery */}
+        <ProductImageGallery
+          primaryImage={product.image}
+          images={(product as any).images}
+          alt={product.name}
+        />
 
         {/* Right: Info */}
         <div className="space-y-6 flex flex-col justify-between">
