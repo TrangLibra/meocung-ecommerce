@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { User, Phone, MapPin, Mail, ShieldCheck, Package, Save, CheckCircle2 } from 'lucide-react';
 import CatDialog from '@/components/CatDialog';
 import SellerProfileSection from '@/components/SellerProfileSection';
+import FollowedShopsSection from '@/components/FollowedShopsSection';
 
 interface UserProfile {
   id: string;
@@ -251,8 +252,9 @@ export default function ProfilePage() {
         </div>
       </form>
 
-      <div className="lg:col-span-8">
+      <div className="lg:col-span-8 space-y-6">
         {user?.email && <SellerProfileSection email={user.email} />}
+        <FollowedShopsSection />
       </div>
       </div>
 
