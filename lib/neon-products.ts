@@ -24,6 +24,9 @@ export interface NeonProduct {
   attributes: Record<string, string>;
   public_meta: Record<string, string>;
   private_meta: Record<string, string>;
+  variants?: any[];
+  bulk_tiers?: any[];
+  size_guide?: any | null;
   image: string;
   video_url?: string;
   description: string;
@@ -94,6 +97,9 @@ function mapProductRow(r: any): NeonProduct {
     attributes: meta.attributes && typeof meta.attributes === 'object' ? meta.attributes : {},
     public_meta: meta.public_meta && typeof meta.public_meta === 'object' ? meta.public_meta : {},
     private_meta: meta.private_meta && typeof meta.private_meta === 'object' ? meta.private_meta : {},
+    variants: Array.isArray(meta.variants) ? meta.variants : [],
+    bulk_tiers: Array.isArray(meta.bulk_tiers) ? meta.bulk_tiers : [],
+    size_guide: meta.size_guide && typeof meta.size_guide === 'object' ? meta.size_guide : null,
     image: String(r.thumbnail || ''),
     video_url: String(meta.video_url || ''),
     description: String(r.description || ''),
