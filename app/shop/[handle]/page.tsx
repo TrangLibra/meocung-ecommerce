@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Pool } from 'pg';
 import ProductCard from '@/components/ProductCard';
+import FollowShopButton from '@/components/FollowShopButton';
 import { Store, MapPin, Phone, Package } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -82,9 +83,12 @@ export default async function VendorShopPage({ params }: { params: { handle: str
               </div>
             </div>
           </div>
-          <Link href="/kenh-nguoi-ban" className="px-4 py-2 rounded-full bg-orange-50 text-[#ff7f5c] text-xs font-bold border border-orange-200 hover:bg-orange-100 transition self-start sm:self-auto">
-            🏪 Mở Shop trên Mèo Cưng
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <FollowShopButton vendorId={vendor.id} />
+            <Link href="/kenh-nguoi-ban" className="px-4 py-2 rounded-full bg-orange-50 text-[#ff7f5c] text-xs font-bold border border-orange-200 hover:bg-orange-100 transition">
+              🏪 Mở Shop trên Mèo Cưng
+            </Link>
+          </div>
         </div>
         {vendor.description && (
           <div className="px-6 sm:px-8 py-4 border-t border-gray-100 text-xs sm:text-sm text-gray-600 bg-gray-50/50">
