@@ -583,6 +583,7 @@ export default function HomePageClient({
       {sections.map((sec: any, idx: number) => renderSection(sec, idx))}
       <InlineEditorOverlay
         homeCfg={homeCfg}
+        activeBanner={activeBanner}
         sections={sections}
         onUpdateCfg={(patch) => setHomeCfg((prev: any) => ({ ...prev, ...patch }))}
         onUpdateSections={(next) => setHomeCfg((prev: any) => ({ ...prev, sections: next }))}
