@@ -38,8 +38,30 @@ export default function HomePageClient({
           setHotline(e.data.settings.hotline);
         }
       }
+      if (e.data?.type === 'payload-live-preview' && e.data.data) {
+        const d = e.data.data;
+        setHomeCfg((prev: any) => ({
+          ...prev,
+          ...(d.primaryColor ? { hero_bg_color: d.primaryColor, primary_color: d.primaryColor } : {}),
+          ...(d.heroBadge ? { hero_badge: d.heroBadge } : {}),
+          ...(d.heroTitle ? { hero_title: d.heroTitle } : {}),
+          ...(d.heroSubtitle !== undefined ? { hero_subtitle: d.heroSubtitle } : {}),
+          ...(d.heroBtnText ? { hero_btn_text: d.heroBtnText } : {}),
+          ...(d.heroBtnLink ? { hero_btn_link: d.heroBtnLink } : {}),
+          ...(d.catTitle ? { categories_title: d.catTitle } : {}),
+          ...(d.catSubtitle ? { categories_subtitle: d.catSubtitle } : {}),
+          ...(d.productsPerCat ? { products_per_cat: Number(d.productsPerCat) } : {}),
+          ...(d.blogTitle ? { blog_title: d.blogTitle } : {}),
+          ...(d.blogCount ? { blog_count: Number(d.blogCount) } : {}),
+          ...(d.promoTitle ? { promo_title: d.promoTitle } : {}),
+        }));
+        if (d.hotline) setHotline(d.hotline);
+      }
     };
     window.addEventListener('message', onMsg);
+    if (window.self !== window.top) {
+      window.parent?.postMessage({ type: 'payload-live-preview', ready: true }, '*');
+    }
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
