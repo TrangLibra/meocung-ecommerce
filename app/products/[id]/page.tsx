@@ -112,7 +112,9 @@ export default function ProductDetailPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
-        const list = Array.isArray(data?.products) ? data.products : [];
+        const list = Array.isArray(data?.products)
+          ? data.products.filter((p: any) => !p.status || p.status === 'published')
+          : [];
         setAllProducts(list.map(mapNeonToProduct));
         if (staticProduct) return;
         const found = list.find((p: any) => String(p.id) === idStr);
