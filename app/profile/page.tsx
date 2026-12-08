@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { User, Phone, MapPin, Mail, ShieldCheck, Package, Save, CheckCircle2 } from 'lucide-react';
 import CatDialog from '@/components/CatDialog';
+import SellerProfileSection from '@/components/SellerProfileSection';
 
 interface UserProfile {
   id: string;
@@ -248,6 +249,8 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+
+      {user?.email && <SellerProfileSection email={user.email} />}
 
       <CatDialog
         open={Boolean(dialogMsg)}
