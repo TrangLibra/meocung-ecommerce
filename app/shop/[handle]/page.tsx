@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Pool } from 'pg';
 import ProductCard from '@/components/ProductCard';
 import FollowShopButton from '@/components/FollowShopButton';
+import ShopReviewsSection from '@/components/ShopReviewsSection';
 import { Store, MapPin, Phone, Package } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -111,6 +112,8 @@ export default async function VendorShopPage({ params }: { params: { handle: str
           </div>
         )}
       </section>
+
+      <ShopReviewsSection vendorId={vendor.id} vendorName={vendor.name} />
     </div>
   );
 }
