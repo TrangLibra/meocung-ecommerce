@@ -134,7 +134,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto py-8 px-4 space-y-6">
+    <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 space-y-6">
       <div className="bg-gradient-to-r from-orange-50 via-white to-orange-50 p-6 sm:p-8 rounded-3xl border border-orange-100 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <label className="relative cursor-pointer group shrink-0" title="Bấm để đổi ảnh đại diện">
