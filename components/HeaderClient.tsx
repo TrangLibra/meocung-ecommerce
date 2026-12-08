@@ -92,8 +92,24 @@ export default function HeaderClient() {
       if (e.data?.type === 'MEOCUNG_LIVE_PREVIEW' && e.data.settings) {
         setSiteCfg(e.data.settings);
       }
+      if (e.data?.type === 'payload-live-preview' && e.data.data) {
+        const d = e.data.data;
+        setSiteCfg((prev: any) => ({
+          ...prev,
+          ...(d.siteName ? { site_name: d.siteName } : {}),
+          ...(d.tagline ? { tagline: d.tagline } : {}),
+          ...(d.primaryColor ? { primary_color: d.primaryColor } : {}),
+          ...(d.topNotice ? { top_notice: d.topNotice } : {}),
+          ...(d.shippingBadge ? { shipping_badge: d.shippingBadge } : {}),
+          ...(d.hotline ? { hotline: d.hotline } : {}),
+          ...(Array.isArray(d.navbarLinks) && d.navbarLinks.length > 0 ? { navbar_links: d.navbarLinks } : {}),
+        }));
+      }
     };
     window.addEventListener('message', onMsg);
+    if (window.self !== window.top) {
+      window.parent?.postMessage({ type: 'payload-live-preview', ready: true }, '*');
+    }
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
