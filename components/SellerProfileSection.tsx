@@ -159,8 +159,8 @@ export default function SellerProfileSection({ email }: SellerProfileSectionProp
           products.length === 0 ? (
             <p className="text-xs text-gray-500 py-6 text-center">Shop chưa có sản phẩm nào.</p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {products.slice(0, 15).map((p: any) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
+              {products.slice(0, 12).map((p: any) => (
                 <Link
                   key={p.id}
                   href={`/products/${p.id}`}

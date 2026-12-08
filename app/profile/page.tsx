@@ -175,8 +175,9 @@ export default function ProfilePage() {
         </Link>
       </div>
 
-      <form onSubmit={handleSave} className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200 shadow-sm space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <form onSubmit={handleSave} className="lg:col-span-4 bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-4 lg:sticky lg:top-24">
+        <div className="space-y-4">
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-gray-700 uppercase flex items-center gap-1.5">
               <User className="w-3.5 h-3.5 text-[#ff7f5c]" />
@@ -250,7 +251,10 @@ export default function ProfilePage() {
         </div>
       </form>
 
-      {user?.email && <SellerProfileSection email={user.email} />}
+      <div className="lg:col-span-8">
+        {user?.email && <SellerProfileSection email={user.email} />}
+      </div>
+      </div>
 
       <CatDialog
         open={Boolean(dialogMsg)}
