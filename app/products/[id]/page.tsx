@@ -43,6 +43,9 @@ function mapNeonToProduct(found: any): Product & { vendor_id?: string; vendor?: 
     reviews: 12,
     sold: 25,
     inStock: (Number(found.inventory) || 0) > 0,
+    ...(Array.isArray(found.variants) ? { variants: found.variants } : {}),
+    ...(Array.isArray(found.bulk_tiers) ? { bulk_tiers: found.bulk_tiers } : {}),
+    ...(found.size_guide ? { size_guide: found.size_guide } : {}),
     tag: found.sku || undefined,
     vendor_id: found.vendor_id || found.metadata?.vendor_id || undefined,
     vendor: found.vendor || found.metadata?.vendor || undefined,
@@ -77,6 +80,8 @@ export default function ProductDetailPage() {
   const { addToCart } = useCart();
   const vouchers = useActiveVouchers();
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
+  const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [added, setAdded] = useState(false);
   const [reviewsList, setReviewsList] = useState<any[]>([]);
   const [reviewFilter, setReviewFilter] = useState<'all' | '5' | '4' | '3' | '2' | '1' | 'with_comment' | 'with_images'>('all');
@@ -177,8 +182,47 @@ export default function ProductDetailPage() {
     vouchers
   );
 
+  const productVariants: any[] = Array.isArray((product as any).variants) ? (product as any).variants : [];
+  const activeVariant =
+    productVariants.find((v) => v.id === selectedVariantId) || productVariants[0] || null;
+  const bulkTiers: any[] = Array.isArray((product as any).bulk_tiers) ? (product as any).bulk_tiers : [];
+  const sizeGuide: any = (product as any).size_guide || null;
+
+  const baseVariantPrice = activeVariant ? Number(activeVariant.price) || finalPrice : finalPrice;
+  const nowMs = Date.now();
+  const applicableTiers = bulkTiers
+    .filter((t) => {
+      const inVariant =
+        !Array.isArray(t.applies_to_variants) ||
+        t.applies_to_variants.length === 0 ||
+        (activeVariant && t.applies_to_variants.includes(activeVariant.id));
+      const startOk = !t.start_at || new Date(t.start_at).getTime() <= nowMs;
+      const endOk = !t.end_at || new Date(t.end_at).getTime() >= nowMs;
+      return inVariant && startOk && endOk;
+    })
+    .sort((a, b) => Number(a.min_qty) - Number(b.min_qty));
+
+  const matchedTier = [...applicableTiers]
+    .reverse()
+    .find((t) => quantity >= Number(t.min_qty || 0)) || null;
+  const bulkDiscountPerUnit = matchedTier ? Math.max(0, Number(matchedTier.discount_per_unit || 0)) : 0;
+  const effectiveUnitPrice = Math.max(0, baseVariantPrice - bulkDiscountPerUnit);
+  const totalBulkSavings = bulkDiscountPerUnit * quantity;
+
   const handleAddToCart = () => {
-    addToCart(product, quantity);
+    const cartProduct: any = activeVariant
+      ? {
+          ...product,
+          id: `${product.id}__${activeVariant.id}`,
+          variantId: activeVariant.id,
+          sku: activeVariant.sku,
+          name: `${product.name} (${activeVariant.title})`,
+          weight: activeVariant.unit_label || activeVariant.title,
+          price: effectiveUnitPrice,
+          originalPrice: baseVariantPrice,
+        }
+      : { ...product, price: effectiveUnitPrice };
+    addToCart(cartProduct, quantity);
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
@@ -295,6 +339,138 @@ export default function ProductDetailPage() {
                     <span className="text-gray-400 block text-[11px]">Tình trạng kho</span>
                     <span className="font-bold text-emerald-600">Sẵn hàng • Giao ngay</span>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {productVariants.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-gray-700 uppercase tracking-wide">
+                    Chọn phân loại / Quy cách:
+                  </p>
+                  {sizeGuide && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSizeGuide(true)}
+                      className="text-xs font-bold text-[#ff7f5c] hover:underline flex items-center gap-1"
+                    >
+                      📏 Hướng dẫn chọn size
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {productVariants.map((v) => {
+                    const isSel = activeVariant?.id === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setSelectedVariantId(v.id)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
+                          isSel
+                            ? 'bg-[#ff7f5c] text-white border-[#ff7f5c] shadow-sm'
+                            : 'bg-white text-gray-700 border-gray-200 hover:border-[#ff7f5c]'
+                        }`}
+                      >
+                        <div>{v.title}</div>
+                        <div className={`text-[10px] font-medium ${isSel ? 'text-orange-100' : 'text-gray-400'}`}>
+                          {Number(v.price).toLocaleString('vi-VN')}đ • Kho: {v.stock}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeVariant && (
+                  <div className="text-xs text-gray-600 bg-orange-50/70 border border-orange-100 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      <strong>Đơn vị bán:</strong> {activeVariant.unit_label} • <strong>SKU:</strong> {activeVariant.sku}
+                    </span>
+                    <span className="font-black text-[#ff7f5c] text-sm">
+                      {effectiveUnitPrice.toLocaleString('vi-VN')}đ / đơn vị
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {applicableTiers.length > 0 && (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2">
+                <div className="text-xs font-black text-emerald-800 uppercase tracking-wide">
+                  🎁 Ưu đãi mua nhiều (tự động áp dụng khi thanh toán)
+                </div>
+                <div className="space-y-1.5">
+                  {applicableTiers.map((t, i) => {
+                    const isActive = matchedTier === t;
+                    const tierUnitPrice = Math.max(0, baseVariantPrice - Number(t.discount_per_unit || 0));
+                    return (
+                      <div
+                        key={i}
+                        className={`text-xs px-2.5 py-1.5 rounded-lg flex items-center justify-between ${
+                          isActive ? 'bg-emerald-600 text-white font-bold' : 'bg-white text-emerald-900 border border-emerald-100'
+                        }`}
+                      >
+                        <span>{t.label}</span>
+                        <span className="font-black">{tierUnitPrice.toLocaleString('vi-VN')}đ/đv</span>
+                      </div>
+                    );
+                  })}
+                </div>
+                {totalBulkSavings > 0 && (
+                  <div className="text-xs font-bold text-emerald-700 pt-1">
+                    ✅ Với số lượng {quantity}, bạn tiết kiệm được {totalBulkSavings.toLocaleString('vi-VN')}đ (Tổng tạm tính: {(effectiveUnitPrice * quantity).toLocaleString('vi-VN')}đ)
+                  </div>
+                )}
+              </div>
+            )}
+
+            {showSizeGuide && sizeGuide && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+                <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 text-gray-900 shadow-2xl space-y-4">
+                  <div className="flex items-center justify-between border-b pb-3">
+                    <h3 className="text-lg font-black">📏 {sizeGuide.title || 'Hướng dẫn chọn size'}</h3>
+                    <button type="button" onClick={() => setShowSizeGuide(false)} className="text-gray-400 hover:text-gray-800 text-lg font-bold">✕</button>
+                  </div>
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <p className="font-bold text-gray-900">Cách đo số đo cho mèo (đơn vị: cm):</p>
+                    <ul className="list-disc pl-5 space-y-1">
+                      {(sizeGuide.how_to_measure || []).map((m: any, idx: number) => (
+                        <li key={idx}><strong>{m.part}:</strong> {m.guide}</li>
+                      ))}
+                    </ul>
+                    {sizeGuide.between_sizes_tip && (
+                      <p className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+                        💡 {sizeGuide.between_sizes_tip}
+                      </p>
+                    )}
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs border border-gray-200 rounded-xl overflow-hidden">
+                      <thead className="bg-orange-50 text-gray-800">
+                        <tr>
+                          <th className="p-2 text-left border-b">Size</th>
+                          <th className="p-2 text-left border-b">Vòng cổ</th>
+                          <th className="p-2 text-left border-b">Vòng ngực</th>
+                          <th className="p-2 text-left border-b">Dài lưng</th>
+                          <th className="p-2 text-left border-b">Cân nặng tham khảo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(sizeGuide.rows || []).map((r: any) => (
+                          <tr key={r.size} className="border-b last:border-0">
+                            <td className="p-2 font-black text-[#ff7f5c]">{r.size}</td>
+                            <td className="p-2">{r.neck_cm}</td>
+                            <td className="p-2 font-bold">{r.chest_cm}</td>
+                            <td className="p-2">{r.back_cm}</td>
+                            <td className="p-2">{r.weight_kg}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {sizeGuide.disclaimer && (
+                    <p className="text-[11px] text-gray-500 italic">{sizeGuide.disclaimer}</p>
+                  )}
                 </div>
               </div>
             )}
