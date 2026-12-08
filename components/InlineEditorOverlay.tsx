@@ -44,6 +44,13 @@ export default function InlineEditorOverlay({
 
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+    setIsIframe(inIframe);
+    if (inIframe) {
+      setCanEdit(true);
+      setEditMode(true);
+      return;
+    }
+
     let isAdmin = false;
     try {
       const raw =
@@ -52,17 +59,28 @@ export default function InlineEditorOverlay({
         localStorage.getItem('auth_user');
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed?.role === 'admin' || parsed?.isAdmin === true) {
+        const em = String(parsed?.email || '').toLowerCase();
+        if (parsed?.role === 'admin' || parsed?.isAdmin === true || em === 'admin@meocung.vn' || em === 'admin@gmail.com') {
           isAdmin = true;
         }
       }
     } catch {}
 
-    setIsIframe(inIframe);
-    if (inIframe || isAdmin) {
+    if (isAdmin) {
       setCanEdit(true);
-      if (inIframe) setEditMode(true);
+      return;
     }
+
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const u = data?.user;
+        const em = String(u?.email || '').toLowerCase();
+        if (u && (u.role === 'admin' || em === 'admin@meocung.vn' || em === 'admin@gmail.com')) {
+          setCanEdit(true);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const showToast = (msg: string) => {
