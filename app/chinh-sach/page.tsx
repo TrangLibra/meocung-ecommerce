@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Truck, RotateCcw, ShoppingBag, ShieldCheck, Phone, ArrowLeft } from 'lucide-react';
+import ReturnRequestForm from '@/components/ReturnRequestForm';
 
 export const metadata = {
   title: 'Chính Sách & Hỗ Trợ | Mèo Cưng Pet Shop',
@@ -138,6 +139,8 @@ export default function PolicyPage() {
           );
         })}
       </div>
+
+      <ReturnRequestForm />
     </div>
   );
 }
