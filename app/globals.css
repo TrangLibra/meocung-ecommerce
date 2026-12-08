@@ -8,6 +8,27 @@
   --primary-light: #fff5f2;
 }
 
+/* Dynamic Primary Theme Color Sync across all buttons, badges, icons & borders */
+.bg-\[\#ff7f5c\] {
+  background-color: var(--primary, #ff7f5c) !important;
+}
+.text-\[\#ff7f5c\] {
+  color: var(--primary, #ff7f5c) !important;
+}
+.border-\[\#ff7f5c\] {
+  border-color: var(--primary, #ff7f5c) !important;
+}
+.hover\:bg-\[\#f0643d\]:hover {
+  background-color: var(--primary, #f0643d) !important;
+  filter: brightness(0.92);
+}
+.hover\:text-\[\#ff7f5c\]:hover {
+  color: var(--primary, #ff7f5c) !important;
+}
+.hover\:border-\[\#ff7f5c\]:hover {
+  border-color: var(--primary, #ff7f5c) !important;
+}
+
 body {
   color: #1f2937;
   background-color: #fafafa;
