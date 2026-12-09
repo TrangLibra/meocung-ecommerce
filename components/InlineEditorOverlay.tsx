@@ -13,6 +13,7 @@ interface InlineEditorOverlayProps {
   homeCfg: any;
   activeBanner?: any;
   sections: InlineSectionItem[];
+  blogCategories?: string[];
   externalEditId?: string | null;
   externalSaveState?: 'idle' | 'saving' | 'saved';
   canUndo?: boolean;
@@ -61,6 +62,7 @@ export default function InlineEditorOverlay({
   homeCfg,
   activeBanner,
   sections,
+  blogCategories = [],
   externalEditId,
   externalSaveState = 'idle',
   canUndo = false,
@@ -147,6 +149,8 @@ export default function InlineEditorOverlay({
       banners_cols: homeCfg?.banners_cols ?? 2,
       hidden_categories: Array.isArray(homeCfg?.hidden_categories) ? homeCfg.hidden_categories : [],
       blog_count: homeCfg?.blog_count ?? 4,
+      blog_cols: homeCfg?.blog_cols ?? 3,
+      blog_category: homeCfg?.blog_category || 'all',
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
   };
@@ -648,16 +652,52 @@ export default function InlineEditorOverlay({
             )}
 
             {editingId === 'blog' && (
-              <div className="space-y-1">
-                <label className="font-bold text-gray-700">Số bài viết hiển thị (1-12)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={draft.blog_count}
-                  onChange={(e) => handleDraftChange({ blog_count: Number(e.target.value) || 4 })}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
-                />
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Số bài viết hiển thị (1-12)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={draft.blog_count}
+                    onChange={(e) => handleDraftChange({ blog_count: Math.max(1, Math.min(12, Number(e.target.value) || 4)) })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Số cột bài viết phía dưới</label>
+                  <div className="flex gap-1.5">
+                    {[2, 3, 4].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleDraftChange({ blog_cols: n })}
+                        className={`flex-1 py-2 rounded-xl font-bold border cursor-pointer transition ${
+                          Number(draft.blog_cols || 3) === n
+                            ? 'bg-violet-600 text-white border-violet-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {n} cột
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Lọc theo danh mục bài viết</label>
+                  <select
+                    value={draft.blog_category || 'all'}
+                    onChange={(e) => handleDraftChange({ blog_category: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 bg-white outline-none focus:border-violet-500"
+                  >
+                    <option value="all">Tất cả danh mục</option>
+                    {blogCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             )}
 
