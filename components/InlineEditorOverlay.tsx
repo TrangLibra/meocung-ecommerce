@@ -49,8 +49,7 @@ export default function InlineEditorOverlay({
   const [draft, setDraft] = useState<Record<string, any>>({});
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [barDragId, setBarDragId] = useState<string | null>(null);
-  const [dockExpanded, setDockExpanded] = useState<boolean>(true);
+  const [showHiddenMenu, setShowHiddenMenu] = useState<boolean>(false);
 
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
@@ -178,80 +177,29 @@ export default function InlineEditorOverlay({
   if (!canEdit) return null;
 
   const effectiveSave = saveState !== 'idle' ? saveState : externalSaveState;
+  const hiddenSections = sections.filter((s) => s.visible === false);
 
   return (
     <>
-      {/* 1. Compact Floating Visual Editor Toolbar (bottom-left, never overlaps the Navbar) */}
-      <div className="fixed bottom-4 left-4 z-50 max-w-[calc(100vw-6rem)] flex flex-col gap-2 text-xs">
-        {/* Draggable Block Dock (only when Edit Mode & expanded) */}
-        {editMode && dockExpanded && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white/95 px-3 py-2 text-gray-800 shadow-xl backdrop-blur">
-            <span className="font-black text-violet-700 mr-1 text-[11px]">⋮⋮ Khối:</span>
-            {sections.map((sec, idx) => (
-              <div
+      {/* 1. Ultra-compact Floating Visual Editor Pill (bottom-left, never overlaps Navbar or content) */}
+      <div className="fixed bottom-4 left-4 z-50 flex flex-col gap-2 text-xs">
+        {editMode && showHiddenMenu && hiddenSections.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white/95 px-3 py-2 shadow-xl backdrop-blur">
+            <span className="font-bold text-gray-500 text-[11px] mr-1">Khối đang ẩn:</span>
+            {hiddenSections.map((sec) => (
+              <button
                 key={sec.id}
-                draggable
-                onDragStart={() => setBarDragId(sec.id)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  if (!barDragId || barDragId === sec.id) return;
-                  const from = sections.findIndex((s) => s.id === barDragId);
-                  const to = sections.findIndex((s) => s.id === sec.id);
-                  if (from < 0 || to < 0) return;
-                  const next = [...sections];
-                  const [moved] = next.splice(from, 1);
-                  next.splice(to, 0, moved);
-                  onUpdateSections(next);
-                  persistHomeConfig({ ...homeCfg, sections: next });
-                  setBarDragId(null);
-                }}
-                onDragEnd={() => setBarDragId(null)}
-                className={`flex items-center gap-1 rounded-lg px-2 py-0.5 border cursor-grab active:cursor-grabbing transition text-[11px] ${
-                  sec.visible
-                    ? 'border-violet-200 bg-violet-50/80 text-gray-900 hover:border-violet-400'
-                    : 'border-gray-200 bg-gray-100 text-gray-400 line-through'
-                }`}
+                type="button"
+                onClick={() => toggleSection(sec.id)}
+                className="inline-flex items-center gap-1 rounded-lg border border-violet-200 bg-violet-50 hover:bg-violet-100 px-2 py-0.5 font-bold text-violet-700 text-[11px] cursor-pointer transition"
               >
-                <span className="text-violet-500 select-none">⋮⋮</span>
-                <button
-                  type="button"
-                  onClick={() => openQuickEdit(sec.id)}
-                  className="font-bold hover:text-violet-700 cursor-pointer"
-                >
-                  {SECTION_LABELS[sec.id] || sec.id}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleSection(sec.id)}
-                  className="ml-0.5 text-[10px] cursor-pointer"
-                  title={sec.visible ? 'Ẩn khối' : 'Hiện khối'}
-                >
-                  {sec.visible ? '👁️' : '➕'}
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => moveSection(sec.id, -1)}
-                  className="disabled:opacity-25 cursor-pointer"
-                  title="Lên"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === sections.length - 1}
-                  onClick={() => moveSection(sec.id, 1)}
-                  className="disabled:opacity-25 cursor-pointer"
-                  title="Xuống"
-                >
-                  ↓
-                </button>
-              </div>
+                <span>➕</span>
+                <span>{SECTION_LABELS[sec.id] || sec.id}</span>
+              </button>
             ))}
           </div>
         )}
 
-        {/* Compact Control Pill */}
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-violet-200 bg-white/95 px-3 py-1.5 shadow-xl backdrop-blur">
           <span className="inline-flex items-center gap-1.5 font-black text-violet-700">
             <span className="w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center text-[10px]">✦</span>
@@ -274,14 +222,13 @@ export default function InlineEditorOverlay({
             </span>
           )}
 
-          {editMode && (
+          {editMode && hiddenSections.length > 0 && (
             <button
               type="button"
-              onClick={() => setDockExpanded((v) => !v)}
+              onClick={() => setShowHiddenMenu((v) => !v)}
               className="px-2 py-1 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold text-[11px] cursor-pointer transition"
-              title={dockExpanded ? 'Thu gọn danh sách khối' : 'Mở danh sách khối'}
             >
-              {dockExpanded ? '▾ Ẩn khối' : '▴ Khối'}
+              ➕ Khối ẩn ({hiddenSections.length})
             </button>
           )}
 
