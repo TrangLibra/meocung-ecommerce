@@ -112,14 +112,22 @@ export default function HeaderClient() {
         setSiteCfg((prev: any) => ({ ...prev, primary_color: detail.primary_color }));
       }
     };
+    const onSiteUpdate = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail && typeof detail === 'object') {
+        setSiteCfg((prev: any) => ({ ...prev, ...detail }));
+      }
+    };
     window.addEventListener('message', onMsg);
     window.addEventListener('meocung-theme-change', onThemeChange);
+    window.addEventListener('meocung-site-update', onSiteUpdate);
     if (window.self !== window.top) {
       window.parent?.postMessage({ type: 'payload-live-preview', ready: true }, '*');
     }
     return () => {
       window.removeEventListener('message', onMsg);
       window.removeEventListener('meocung-theme-change', onThemeChange);
+      window.removeEventListener('meocung-site-update', onSiteUpdate);
     };
   }, []);
 
