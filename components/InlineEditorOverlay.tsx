@@ -12,6 +12,9 @@ interface InlineEditorOverlayProps {
   homeCfg: any;
   activeBanner?: any;
   sections: InlineSectionItem[];
+  externalEditId?: string | null;
+  onClearExternalEdit?: () => void;
+  onEditModeChange?: (active: boolean) => void;
   onUpdateCfg: (patch: Record<string, any>) => void;
   onUpdateSections: (next: InlineSectionItem[]) => void;
 }
@@ -31,6 +34,9 @@ export default function InlineEditorOverlay({
   homeCfg,
   activeBanner,
   sections,
+  externalEditId,
+  onClearExternalEdit,
+  onEditModeChange,
   onUpdateCfg,
   onUpdateSections,
 }: InlineEditorOverlayProps) {
@@ -41,6 +47,18 @@ export default function InlineEditorOverlay({
   const [toast, setToast] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [barDragId, setBarDragId] = useState<string | null>(null);
+
+  useEffect(() => {
+    onEditModeChange?.(canEdit && editMode);
+  }, [canEdit, editMode, onEditModeChange]);
+
+  useEffect(() => {
+    if (externalEditId) {
+      openQuickEdit(externalEditId);
+      onClearExternalEdit?.();
+    }
+  }, [externalEditId]);
 
   const [canEdit, setCanEdit] = useState(false);
 
@@ -200,12 +218,30 @@ export default function InlineEditorOverlay({
           {sections.map((sec, idx) => (
             <div
               key={sec.id}
-              className={`flex items-center gap-1 rounded-lg px-2 py-1 border ${
+              draggable
+              onDragStart={() => setBarDragId(sec.id)}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={() => {
+                if (!barDragId || barDragId === sec.id) return;
+                const from = sections.findIndex((s) => s.id === barDragId);
+                const to = sections.findIndex((s) => s.id === sec.id);
+                if (from < 0 || to < 0) return;
+                const next = [...sections];
+                const [moved] = next.splice(from, 1);
+                next.splice(to, 0, moved);
+                onUpdateSections(next);
+                persistHomeConfig({ ...homeCfg, sections: next });
+                setBarDragId(null);
+                showToast(`Đã kéo thả "${SECTION_LABELS[barDragId] || barDragId}"`);
+              }}
+              onDragEnd={() => setBarDragId(null)}
+              className={`flex items-center gap-1 rounded-lg px-2 py-1 border cursor-grab active:cursor-grabbing ${
                 sec.visible
                   ? 'border-slate-700 bg-slate-800 text-white'
                   : 'border-slate-800 bg-slate-950 text-slate-500 line-through'
               }`}
             >
+              <span className="text-amber-400 select-none" title="Kéo thả để đổi vị trí">⋮⋮</span>
               <button
                 type="button"
                 onClick={() => openQuickEdit(sec.id)}
