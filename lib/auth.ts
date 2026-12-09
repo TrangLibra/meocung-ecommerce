@@ -101,10 +101,18 @@ export function hashPassword(password: string): string {
 export function verifyPassword(password: string, storedHash: string): boolean {
   const [salt, keyHex] = storedHash.split(':');
   if (!salt || !keyHex) return false;
-  const derivedBuffer = crypto.scryptSync(password, salt, 64);
   const keyBuffer = Buffer.from(keyHex, 'hex');
-  if (derivedBuffer.length !== keyBuffer.length) return false;
-  return crypto.timingSafeEqual(derivedBuffer, keyBuffer);
+  // 1. Storefront scrypt format (64 bytes = 128 hex chars)
+  if (keyBuffer.length === 64) {
+    const derivedBuffer = crypto.scryptSync(password, salt, 64);
+    return crypto.timingSafeEqual(derivedBuffer, keyBuffer);
+  }
+  // 2. PayloadCMS pbkdf2-sha256 format (512 bytes = 1024 hex chars, 25000 iterations)
+  if (keyBuffer.length === 512) {
+    const derivedBuffer = crypto.pbkdf2Sync(password, salt, 25000, 512, 'sha256');
+    return crypto.timingSafeEqual(derivedBuffer, keyBuffer);
+  }
+  return false;
 }
 
 export function findUserByEmail(email: string): StoredUser | undefined {
