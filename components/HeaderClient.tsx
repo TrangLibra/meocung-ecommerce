@@ -32,6 +32,30 @@ export default function HeaderClient() {
   const [searchMeta, setSearchMeta] = useState<{ source: string; ms: number } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [approvedVendor, setApprovedVendor] = useState<any>(null);
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('meocung_theme_mode');
+      if (saved === 'dark') {
+        setDarkMode(true);
+        document.documentElement.classList.add('dark-theme');
+      }
+    } catch {}
+  }, []);
+
+  const toggleDarkMode = () => {
+    setDarkMode((prev) => {
+      const next = !prev;
+      if (typeof document !== 'undefined') {
+        document.documentElement.classList.toggle('dark-theme', next);
+      }
+      try {
+        localStorage.setItem('meocung_theme_mode', next ? 'dark' : 'light');
+      } catch {}
+      return next;
+    });
+  };
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -324,11 +348,20 @@ export default function HeaderClient() {
           )}
         </div>
 
-        {/* Actions: Hotline, Cart & Auth */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Actions: Theme, Hotline, Cart & Auth */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={toggleDarkMode}
+            className="w-9 h-9 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-base transition cursor-pointer shrink-0"
+            title={darkMode ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+            aria-label="Đổi giao diện Sáng / Tối"
+          >
+            {darkMode ? '☀️' : '🌙'}
+          </button>
           <a
             href={`tel:${(siteCfg.hotline || '0382542737').replace(/\s+/g, '')}`}
-            className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200 whitespace-nowrap"
+            className="hidden lg:flex items-center gap-2 px-3.5 py-2 rounded-full bg-orange-50 hover:bg-orange-100 transition font-semibold text-xs border border-orange-200"
             style={{ color: siteCfg.primary_color || '#ff7f5c' }}
           >
             <Phone className="w-4 h-4 animate-bounce" />

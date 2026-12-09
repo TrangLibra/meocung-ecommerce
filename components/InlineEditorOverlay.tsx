@@ -177,6 +177,7 @@ export default function InlineEditorOverlay({
       hero_bg_color: homeCfg?.hero_bg_color || homeCfg?.accent_color || '#ff7f5c',
       hero_text_color: homeCfg?.hero_text_color || '#ffffff',
       accent_color: homeCfg?.accent_color || '#ff7f5c',
+      theme_mode: homeCfg?.theme_mode || 'light',
       bg_color: homeCfg?.bg_color || '#ffffff',
       text_color: homeCfg?.text_color || '#111827',
       font_family: homeCfg?.font_family || 'inherit',
@@ -714,6 +715,42 @@ export default function InlineEditorOverlay({
 
             {editingId === 'theme' && (
               <>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-gray-700">Chế độ Sáng / Tối (tự động đổi màu chữ &amp; nền)</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof document !== 'undefined') document.documentElement.classList.remove('dark-theme');
+                        handleDraftChange({ theme_mode: 'light', bg_color: '#ffffff', text_color: '#111827' });
+                      }}
+                      className={`py-2.5 rounded-xl font-bold border cursor-pointer transition flex items-center justify-center gap-1.5 ${
+                        (draft.theme_mode || 'light') === 'light'
+                          ? 'bg-amber-50 text-amber-800 border-amber-400 ring-2 ring-amber-200'
+                          : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      <span>☀️</span>
+                      <span>Giao diện Sáng</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof document !== 'undefined') document.documentElement.classList.add('dark-theme');
+                        handleDraftChange({ theme_mode: 'dark', bg_color: '#0f172a', text_color: '#f1f5f9' });
+                      }}
+                      className={`py-2.5 rounded-xl font-bold border cursor-pointer transition flex items-center justify-center gap-1.5 ${
+                        draft.theme_mode === 'dark'
+                          ? 'bg-slate-900 text-white border-violet-500 ring-2 ring-violet-300'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      <span>🌙</span>
+                      <span>Giao diện Tối</span>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="space-y-1.5">
                   <label className="font-bold text-gray-700">Font chữ toàn trang</label>
                   <select

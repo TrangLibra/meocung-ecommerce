@@ -45,6 +45,15 @@ export default function HomePageClient({
   const [dragOverProd, setDragOverProd] = useState<{ cat: string; idx: number } | null>(null);
   const [draggedBlogIdx, setDraggedBlogIdx] = useState<number | null>(null);
   const [dragOverBlogIdx, setDragOverBlogIdx] = useState<number | null>(null);
+  const [bannerSlide, setBannerSlide] = useState<number>(0);
+  const [bannerPaused, setBannerPaused] = useState<boolean>(false);
+
+  useEffect(() => {
+    const mode = homeCfg?.theme_mode;
+    if (typeof document !== 'undefined' && (mode === 'dark' || mode === 'light')) {
+      document.documentElement.classList.toggle('dark-theme', mode === 'dark');
+    }
+  }, [homeCfg?.theme_mode]);
 
   useEffect(() => {
     const col = homeCfg?.accent_color || homeCfg?.primary_color;
@@ -168,6 +177,16 @@ export default function HomePageClient({
     }
     return sorted;
   }, [liveBanners, homeCfg?.banner_order]);
+
+  const bannerTotalPages = Math.max(1, Math.ceil(orderedBanners.length / bannersCols));
+
+  useEffect(() => {
+    if (visualEditOn || bannerPaused || homeCfg?.banners_autoplay === false || bannerTotalPages <= 1) return;
+    const timer = setInterval(() => {
+      setBannerSlide((prev) => (prev + 1) % bannerTotalPages);
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [visualEditOn, bannerPaused, homeCfg?.banners_autoplay, bannerTotalPages]);
 
   const orderedVendors = React.useMemo(() => {
     const order = Array.isArray(homeCfg?.vendor_order) ? homeCfg.vendor_order.map(String) : null;
@@ -520,6 +539,7 @@ export default function HomePageClient({
               return (
                 <Link
                   key={index}
+                  data-policy-card="true"
                   href={policy?.href || defaultPolicies[index]?.href || '/chinh-sach'}
                   className="flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer"
                   style={{ backgroundColor: policy?.bgColor || defaultPolicies[index]?.bgColor || '#FAF7CA' }}
@@ -673,11 +693,20 @@ export default function HomePageClient({
         ids.splice(to, 0, moved);
         persistHomePatch({ banner_order: ids });
       };
+      const safePage = bannerSlide % bannerTotalPages;
+      const displayedBanners = visualEditOn
+        ? orderedBanners
+        : orderedBanners.slice(safePage * bannersCols, safePage * bannersCols + bannersCols);
       return (
-        <section key={`sec-banners-${idx}`} className="space-y-3">
+        <section
+          key={`sec-banners-${idx}`}
+          className="space-y-3"
+          onMouseEnter={() => setBannerPaused(true)}
+          onMouseLeave={() => setBannerPaused(false)}
+        >
           {visualEditOn && (
-            <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
-              <span className="px-2 text-violet-700">✥ Kéo thả card banner trái/phải • Số cột:</span>
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-violet-200 bg-white p-1.5 shadow-sm text-[11px] font-bold">
+              <span className="px-2 text-violet-700">✥ Kéo thả banner trái/phải • Số cột:</span>
               {[1, 2, 3].map((n) => (
                 <button
                   key={n}
@@ -690,93 +719,141 @@ export default function HomePageClient({
                   {n} cột
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => persistHomePatch({ banners_autoplay: homeCfg?.banners_autoplay === false })}
+                className={`ml-1 px-2.5 py-0.5 rounded-lg cursor-pointer transition border ${
+                  homeCfg?.banners_autoplay !== false
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-gray-100 text-gray-500 border-gray-200'
+                }`}
+              >
+                {homeCfg?.banners_autoplay !== false ? '▶ Tự chạy slide: BẬT' : '⏸ Tự chạy slide: TẮT'}
+              </button>
             </div>
           )}
-          <div className={bannersGridClass}>
-            {orderedBanners.map((b: any, bIdx: number) => {
-              const isOverB = dragOverBannerIdx === bIdx && draggedBannerIdx !== bIdx;
-              return (
-                <div
-                  key={b.id}
-                  draggable={visualEditOn}
-                  onDragStart={(e) => {
-                    if (!visualEditOn) return;
-                    e.stopPropagation();
-                    setDraggedBannerIdx(bIdx);
-                  }}
-                  onDragOver={(e) => {
-                    if (!visualEditOn) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (dragOverBannerIdx !== bIdx) setDragOverBannerIdx(bIdx);
-                  }}
-                  onDrop={(e) => {
-                    if (!visualEditOn) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (draggedBannerIdx !== null) swapBanner(draggedBannerIdx, bIdx);
-                    setDraggedBannerIdx(null);
-                    setDragOverBannerIdx(null);
-                  }}
-                  onDragEnd={() => {
-                    setDraggedBannerIdx(null);
-                    setDragOverBannerIdx(null);
-                  }}
-                  className={`relative rounded-2xl transition-all ${
-                    visualEditOn
-                      ? isOverB
-                        ? 'ring-4 ring-violet-600 scale-[1.01] cursor-grabbing'
-                        : 'ring-2 ring-dashed ring-violet-400 cursor-grab active:cursor-grabbing'
-                      : ''
-                  }`}
-                >
-                  {visualEditOn && (
-                    <div className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-lg bg-white/95 border border-violet-300 px-2 py-1 text-[11px] font-black text-violet-700 shadow-md">
-                      <span className="select-none">✥ Banner {bIdx + 1}</span>
-                      <button
-                        type="button"
-                        disabled={bIdx === 0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          swapBanner(bIdx, bIdx - 1);
-                        }}
-                        className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
-                        title="Đổi sang trái"
-                      >
-                        ←
-                      </button>
-                      <button
-                        type="button"
-                        disabled={bIdx === orderedBanners.length - 1}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          swapBanner(bIdx, bIdx + 1);
-                        }}
-                        className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
-                        title="Đổi sang phải"
-                      >
-                        →
-                      </button>
-                    </div>
-                  )}
-                  <Link
-                    href={b.link_url === '/san-pham' ? '/products' : b.link_url || '/products'}
-                    className="group relative h-48 sm:h-56 rounded-2xl overflow-hidden shadow-md border border-gray-100 block"
+          <div className="relative">
+            <div className={bannersGridClass}>
+              {displayedBanners.map((b: any, bIdx: number) => {
+                const isOverB = dragOverBannerIdx === bIdx && draggedBannerIdx !== bIdx;
+                return (
+                  <div
+                    key={b.id}
+                    draggable={visualEditOn}
+                    onDragStart={(e) => {
+                      if (!visualEditOn) return;
+                      e.stopPropagation();
+                      setDraggedBannerIdx(bIdx);
+                    }}
+                    onDragOver={(e) => {
+                      if (!visualEditOn) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (dragOverBannerIdx !== bIdx) setDragOverBannerIdx(bIdx);
+                    }}
+                    onDrop={(e) => {
+                      if (!visualEditOn) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (draggedBannerIdx !== null) swapBanner(draggedBannerIdx, bIdx);
+                      setDraggedBannerIdx(null);
+                      setDragOverBannerIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedBannerIdx(null);
+                      setDragOverBannerIdx(null);
+                    }}
+                    className={`relative rounded-2xl transition-all ${
+                      visualEditOn
+                        ? isOverB
+                          ? 'ring-4 ring-violet-600 scale-[1.01] cursor-grabbing'
+                          : 'ring-2 ring-dashed ring-violet-400 cursor-grab active:cursor-grabbing'
+                        : ''
+                    }`}
                   >
-                    <img src={b.image_url} alt={b.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent flex flex-col justify-end p-5">
-                      <span className="inline-block w-fit px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ backgroundColor: accent }}>
-                        Ưu đãi nổi bật
-                      </span>
-                      <h3 className="text-white font-black text-lg sm:text-xl leading-snug drop-shadow">{b.title}</h3>
-                      <span className="text-orange-200 text-xs font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                        Xem ngay <ArrowRight className="w-3.5 h-3.5" />
-                      </span>
-                    </div>
-                  </Link>
+                    {visualEditOn && (
+                      <div className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-lg bg-white/95 border border-violet-300 px-2 py-1 text-[11px] font-black text-violet-700 shadow-md">
+                        <span className="select-none">✥ Banner {bIdx + 1}</span>
+                        <button
+                          type="button"
+                          disabled={bIdx === 0}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            swapBanner(bIdx, bIdx - 1);
+                          }}
+                          className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                          title="Đổi sang trái"
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          disabled={bIdx === orderedBanners.length - 1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            swapBanner(bIdx, bIdx + 1);
+                          }}
+                          className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                          title="Đổi sang phải"
+                        >
+                          →
+                        </button>
+                      </div>
+                    )}
+                    <Link
+                      href={b.link_url === '/san-pham' ? '/products' : b.link_url || '/products'}
+                      className="group relative h-48 sm:h-56 rounded-2xl overflow-hidden shadow-md border border-gray-100 block"
+                    >
+                      <img src={b.image_url} alt={b.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-5">
+                        <span className="inline-block w-fit px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ backgroundColor: accent }}>
+                          🔥 Chương trình khuyến mãi
+                        </span>
+                        <h3 className="text-white font-black text-lg sm:text-xl leading-snug drop-shadow">{b.title}</h3>
+                        <span className="text-orange-200 text-xs font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                          Xem ưu đãi ngay <ArrowRight className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  </div>
+                );
+              })}
+            </div>
+
+            {!visualEditOn && bannerTotalPages > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setBannerSlide((p) => (p - 1 + bannerTotalPages) % bannerTotalPages)}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-xs cursor-pointer transition"
+                  aria-label="Banner trước"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBannerSlide((p) => (p + 1) % bannerTotalPages)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/45 hover:bg-black/70 text-white flex items-center justify-center font-bold shadow-lg backdrop-blur-xs cursor-pointer transition"
+                  aria-label="Banner tiếp theo"
+                >
+                  ›
+                </button>
+                <div className="flex items-center justify-center gap-1.5 mt-3">
+                  {Array.from({ length: bannerTotalPages }).map((_, dotIdx) => (
+                    <button
+                      key={dotIdx}
+                      type="button"
+                      onClick={() => setBannerSlide(dotIdx)}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                        safePage === dotIdx ? 'w-7' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                      }`}
+                      style={safePage === dotIdx ? { backgroundColor: accent } : undefined}
+                      aria-label={`Chuyển đến slide ${dotIdx + 1}`}
+                    />
+                  ))}
                 </div>
-              );
-            })}
+              </>
+            )}
           </div>
         </section>
       );
@@ -1618,6 +1695,7 @@ export default function HomePageClient({
 
   const handleResetTheme = () => {
     persistHomePatch({
+      theme_mode: 'light',
       font_family: 'inherit',
       bg_color: '#ffffff',
       text_color: '',
