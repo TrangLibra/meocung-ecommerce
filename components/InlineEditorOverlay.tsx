@@ -50,6 +50,7 @@ export default function InlineEditorOverlay({
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [barDragId, setBarDragId] = useState<string | null>(null);
+  const [dockExpanded, setDockExpanded] = useState<boolean>(true);
 
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
@@ -180,125 +181,137 @@ export default function InlineEditorOverlay({
 
   return (
     <>
-      {/* 1. ApostropheCMS-style Top Sticky Admin Bar */}
-      <div className="fixed top-0 left-0 right-0 z-50 h-12 bg-white/95 backdrop-blur border-b border-gray-200 px-4 flex items-center justify-between shadow-sm text-xs">
-        <div className="flex items-center gap-3">
+      {/* 1. Compact Floating Visual Editor Toolbar (bottom-left, never overlaps the Navbar) */}
+      <div className="fixed bottom-4 left-4 z-50 max-w-[calc(100vw-6rem)] flex flex-col gap-2 text-xs">
+        {/* Draggable Block Dock (only when Edit Mode & expanded) */}
+        {editMode && dockExpanded && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white/95 px-3 py-2 text-gray-800 shadow-xl backdrop-blur">
+            <span className="font-black text-violet-700 mr-1 text-[11px]">⋮⋮ Khối:</span>
+            {sections.map((sec, idx) => (
+              <div
+                key={sec.id}
+                draggable
+                onDragStart={() => setBarDragId(sec.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (!barDragId || barDragId === sec.id) return;
+                  const from = sections.findIndex((s) => s.id === barDragId);
+                  const to = sections.findIndex((s) => s.id === sec.id);
+                  if (from < 0 || to < 0) return;
+                  const next = [...sections];
+                  const [moved] = next.splice(from, 1);
+                  next.splice(to, 0, moved);
+                  onUpdateSections(next);
+                  persistHomeConfig({ ...homeCfg, sections: next });
+                  setBarDragId(null);
+                }}
+                onDragEnd={() => setBarDragId(null)}
+                className={`flex items-center gap-1 rounded-lg px-2 py-0.5 border cursor-grab active:cursor-grabbing transition text-[11px] ${
+                  sec.visible
+                    ? 'border-violet-200 bg-violet-50/80 text-gray-900 hover:border-violet-400'
+                    : 'border-gray-200 bg-gray-100 text-gray-400 line-through'
+                }`}
+              >
+                <span className="text-violet-500 select-none">⋮⋮</span>
+                <button
+                  type="button"
+                  onClick={() => openQuickEdit(sec.id)}
+                  className="font-bold hover:text-violet-700 cursor-pointer"
+                >
+                  {SECTION_LABELS[sec.id] || sec.id}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleSection(sec.id)}
+                  className="ml-0.5 text-[10px] cursor-pointer"
+                  title={sec.visible ? 'Ẩn khối' : 'Hiện khối'}
+                >
+                  {sec.visible ? '👁️' : '➕'}
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => moveSection(sec.id, -1)}
+                  className="disabled:opacity-25 cursor-pointer"
+                  title="Lên"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === sections.length - 1}
+                  onClick={() => moveSection(sec.id, 1)}
+                  className="disabled:opacity-25 cursor-pointer"
+                  title="Xuống"
+                >
+                  ↓
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Compact Control Pill */}
+        <div className="inline-flex w-fit items-center gap-2 rounded-full border border-violet-200 bg-white/95 px-3 py-1.5 shadow-xl backdrop-blur">
           <span className="inline-flex items-center gap-1.5 font-black text-violet-700">
-            <span className="w-6 h-6 rounded-lg bg-violet-600 text-white flex items-center justify-center text-[11px]">✦</span>
-            <span>Mèo Cưng Visual Editor</span>
+            <span className="w-5 h-5 rounded-full bg-violet-600 text-white flex items-center justify-center text-[10px]">✦</span>
+            <span className="hidden sm:inline">Visual Editor</span>
           </span>
-          <span className="hidden sm:inline text-gray-300">|</span>
-          <span className="hidden sm:inline font-semibold text-gray-700">Trang Chủ — {editMode ? 'Đang sửa trực tiếp' : 'Xem trước'}</span>
+
           {effectiveSave === 'saving' && (
-            <span className="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-bold text-[10px] uppercase tracking-wider">
-              ⏳ SAVING DOCUMENT...
+            <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-bold text-[10px] uppercase">
+              ⏳ Saving...
             </span>
           )}
           {effectiveSave === 'saved' && (
-            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] uppercase tracking-wider">
-              ✓ DOCUMENT SAVED
+            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] uppercase">
+              ✓ Saved
             </span>
           )}
           {effectiveSave === 'error' && (
-            <span className="px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]" title={saveError || ''}>
-              ❌ Lỗi lưu
+            <span className="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10px]" title={saveError || ''}>
+              ❌ Lỗi
             </span>
           )}
-        </div>
 
-        <div className="flex items-center gap-2">
+          {editMode && (
+            <button
+              type="button"
+              onClick={() => setDockExpanded((v) => !v)}
+              className="px-2 py-1 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold text-[11px] cursor-pointer transition"
+              title={dockExpanded ? 'Thu gọn danh sách khối' : 'Mở danh sách khối'}
+            >
+              {dockExpanded ? '▾ Ẩn khối' : '▴ Khối'}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setEditMode((v) => !v)}
-            className={`px-3.5 py-1.5 rounded-lg font-bold transition cursor-pointer border ${
+            className={`px-3 py-1 rounded-full font-bold text-[11px] transition cursor-pointer border ${
               editMode
                 ? 'bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200'
-                : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
+                : 'bg-violet-600 text-white border-violet-600 hover:bg-violet-700'
             }`}
           >
-            {editMode ? 'Preview' : 'Edit'}
+            {editMode ? 'Preview' : '✏️ Edit'}
           </button>
-          <button
-            type="button"
-            onClick={() => persistHomeConfig({ ...homeCfg, sections })}
-            className="px-4 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white font-bold shadow-sm transition cursor-pointer"
-          >
-            Update
-          </button>
+
+          {editMode && (
+            <button
+              type="button"
+              onClick={() => persistHomeConfig({ ...homeCfg, sections })}
+              className="px-3 py-1 rounded-full bg-violet-600 hover:bg-violet-700 text-white font-bold text-[11px] shadow-xs transition cursor-pointer"
+            >
+              Update
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 2. Bottom Draggable Block Dock (only in Edit Mode) */}
-      {editMode && (
-        <div className="fixed bottom-4 left-4 right-20 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white/95 px-3 py-2 text-xs text-gray-800 shadow-2xl backdrop-blur">
-          <span className="font-black text-violet-700 mr-1">⋮⋮ Khối trang chủ:</span>
-          {sections.map((sec, idx) => (
-            <div
-              key={sec.id}
-              draggable
-              onDragStart={() => setBarDragId(sec.id)}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (!barDragId || barDragId === sec.id) return;
-                const from = sections.findIndex((s) => s.id === barDragId);
-                const to = sections.findIndex((s) => s.id === sec.id);
-                if (from < 0 || to < 0) return;
-                const next = [...sections];
-                const [moved] = next.splice(from, 1);
-                next.splice(to, 0, moved);
-                onUpdateSections(next);
-                persistHomeConfig({ ...homeCfg, sections: next });
-                setBarDragId(null);
-              }}
-              onDragEnd={() => setBarDragId(null)}
-              className={`flex items-center gap-1 rounded-lg px-2 py-1 border cursor-grab active:cursor-grabbing transition ${
-                sec.visible
-                  ? 'border-violet-200 bg-violet-50/70 text-gray-900 hover:border-violet-400'
-                  : 'border-gray-200 bg-gray-100 text-gray-400 line-through'
-              }`}
-            >
-              <span className="text-violet-500 select-none">⋮⋮</span>
-              <button
-                type="button"
-                onClick={() => openQuickEdit(sec.id)}
-                className="font-bold hover:text-violet-700 cursor-pointer"
-              >
-                {SECTION_LABELS[sec.id] || sec.id}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleSection(sec.id)}
-                className="ml-0.5 text-[11px] cursor-pointer"
-                title={sec.visible ? 'Ẩn khối' : 'Hiện khối'}
-              >
-                {sec.visible ? '👁️' : '➕'}
-              </button>
-              <button
-                type="button"
-                disabled={idx === 0}
-                onClick={() => moveSection(sec.id, -1)}
-                className="disabled:opacity-25 cursor-pointer"
-                title="Lên"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                disabled={idx === sections.length - 1}
-                onClick={() => moveSection(sec.id, 1)}
-                className="disabled:opacity-25 cursor-pointer"
-                title="Xuống"
-              >
-                ↓
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* 3. Right-Side Slide-Over Drawer (ApostropheCMS Edit Hero / Block Drawer) */}
+      {/* 2. Right-Side Slide-Over Drawer (ApostropheCMS Edit Hero / Block Drawer) */}
       {editingId && (
-        <div className="fixed top-12 right-0 bottom-0 z-50 w-full max-w-md bg-white border-l border-gray-200 shadow-2xl flex flex-col text-gray-900">
+        <div className="fixed top-4 right-4 bottom-4 z-50 w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col text-gray-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50/70">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-violet-600">Edit Block</span>
