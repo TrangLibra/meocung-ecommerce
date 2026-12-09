@@ -219,7 +219,7 @@ export default function InlineEditorOverlay({
   return (
     <>
       {/* 1. Ultra-compact Floating Visual Editor Pill (bottom-left, never overlaps Navbar or content) */}
-      <div className="fixed bottom-4 left-4 z-50 flex flex-col gap-2 text-xs">
+      <div data-visual-editor-ui="true" className="fixed bottom-4 left-4 z-50 flex flex-col gap-2 text-xs">
         {editMode && showHiddenMenu && hiddenSections.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white/95 px-3 py-2 shadow-xl backdrop-blur">
             <span className="font-bold text-gray-500 text-[11px] mr-1">Khối đang ẩn:</span>
@@ -317,7 +317,7 @@ export default function InlineEditorOverlay({
 
       {/* 2. Right-Side Slide-Over Drawer (ApostropheCMS Edit Hero / Block Drawer) */}
       {editingId && (
-        <div className="fixed top-4 right-4 bottom-4 z-[60] w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col text-gray-900 overflow-hidden">
+        <div data-visual-editor-ui="true" className="fixed top-4 right-4 bottom-4 z-[60] w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col text-gray-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50/70">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-violet-600">Edit Block</span>
