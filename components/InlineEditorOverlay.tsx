@@ -184,6 +184,11 @@ export default function InlineEditorOverlay({
       products_cols: homeCfg?.products_cols ?? 4,
       policies_cols: homeCfg?.policies_cols ?? 4,
       banners_cols: homeCfg?.banners_cols ?? 2,
+      categories_title: homeCfg?.categories_title || 'Khám Phá Danh Mục',
+      categories_subtitle: homeCfg?.categories_subtitle || 'Đầy đủ các dòng thức ăn hạt, pate thơm ngon, cát vệ sinh và phụ kiện cho mèo',
+      categories_cols: homeCfg?.categories_cols ?? 4,
+      categories_limit: homeCfg?.categories_limit ?? CATEGORIES.length,
+      categories_hidden: Array.isArray(homeCfg?.categories_hidden) ? homeCfg.categories_hidden : [],
       hidden_categories: Array.isArray(homeCfg?.hidden_categories) ? homeCfg.hidden_categories : [],
       blog_count: homeCfg?.blog_count ?? 4,
       blog_cols: homeCfg?.blog_cols ?? 3,
@@ -1123,7 +1128,105 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['theme', 'header_nav', 'footer', 'hero', 'banners', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {editingId === 'categories' && (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Tiêu đề khối</label>
+                  <input
+                    type="text"
+                    value={draft.categories_title || ''}
+                    onChange={(e) => handleDraftChange({ categories_title: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Mô tả phụ</label>
+                  <textarea
+                    rows={2}
+                    value={draft.categories_subtitle || ''}
+                    onChange={(e) => handleDraftChange({ categories_subtitle: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Số cột hiển thị</label>
+                    <div className="flex gap-1">
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => handleDraftChange({ categories_cols: n })}
+                          className={`flex-1 py-1.5 rounded-lg font-bold border cursor-pointer ${
+                            Number(draft.categories_cols || 4) === n
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Số lượng tối đa</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={CATEGORIES.length}
+                      value={draft.categories_limit ?? CATEGORIES.length}
+                      onChange={(e) =>
+                        handleDraftChange({
+                          categories_limit: Math.max(1, Math.min(CATEGORIES.length, Number(e.target.value) || CATEGORIES.length)),
+                        })
+                      }
+                      className="w-full rounded-xl border border-gray-200 px-3 py-1.5 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <label className="font-bold text-gray-700 block">Hiện / Ẩn từng danh mục</label>
+                  <div className="space-y-1.5">
+                    {CATEGORIES.map((cat) => {
+                      const hiddenList: string[] = Array.isArray(draft.categories_hidden) ? draft.categories_hidden : [];
+                      const isHidden = hiddenList.includes(cat.slug);
+                      const toggle = () => {
+                        const next = isHidden
+                          ? hiddenList.filter((s) => s !== cat.slug)
+                          : [...hiddenList, cat.slug];
+                        handleDraftChange({ categories_hidden: next });
+                      };
+                      return (
+                        <div
+                          key={cat.slug}
+                          className={`flex items-center justify-between rounded-xl border px-3 py-2 transition ${
+                            isHidden ? 'bg-gray-50 border-gray-200 text-gray-400' : 'bg-white border-violet-200 text-gray-900'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 font-bold">
+                            <span>{cat.icon}</span>
+                            <span className={isHidden ? 'line-through' : ''}>{cat.name}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={toggle}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                              isHidden
+                                ? 'bg-gray-200 text-gray-600 hover:bg-violet-600 hover:text-white'
+                                : 'bg-violet-100 text-violet-700 hover:bg-rose-100 hover:text-rose-700'
+                            }`}
+                          >
+                            {isHidden ? '➕ Đang ẩn' : '👁️ Đang hiện'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!['theme', 'header_nav', 'footer', 'hero', 'banners', 'categories', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>

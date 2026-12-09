@@ -783,6 +783,20 @@ export default function HomePageClient({
     }
 
     if (sec.id === 'categories') {
+      const catCols = Number(homeCfg?.categories_cols || 4);
+      const catGridClass =
+        catCols === 2
+          ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5'
+          : catCols === 3
+          ? 'grid grid-cols-2 lg:grid-cols-3 gap-3.5'
+          : 'grid grid-cols-2 lg:grid-cols-4 gap-3.5';
+      const catHidden: string[] = Array.isArray(homeCfg?.categories_hidden) ? homeCfg.categories_hidden : [];
+      const catLimit = Number(homeCfg?.categories_limit || orderedCategories.length);
+      const visibleCategories = orderedCategories.filter((c) => !catHidden.includes(c.slug)).slice(0, catLimit);
+      const toggleCatCard = (slug: string) => {
+        const nextHidden = catHidden.includes(slug) ? catHidden.filter((s) => s !== slug) : [...catHidden, slug];
+        persistHomePatch({ categories_hidden: nextHidden });
+      };
       return (
         <section key={`sec-categories-${idx}`} className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
@@ -790,7 +804,7 @@ export default function HomePageClient({
               <h2 className="text-xl sm:text-2xl font-black flex items-center gap-2">
                 <span>{homeCfg?.categories_title || 'Khám Phá Danh Mục'}</span>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-orange-100 font-bold" style={{ color: accent }}>
-                  {CATEGORIES.length} ngành hàng
+                  {visibleCategories.length} ngành hàng
                 </span>
               </h2>
               <p className="text-xs sm:text-sm opacity-70 mt-0.5">
@@ -802,14 +816,61 @@ export default function HomePageClient({
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {orderedCategories.map((cat, catIdx) => {
+          {visualEditOn && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-200 bg-white px-3 py-2 shadow-sm text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-violet-700 mr-1">👁️ Danh mục hiển thị:</span>
+                {orderedCategories.map((cat) => {
+                  const isHidden = catHidden.includes(cat.slug);
+                  return (
+                    <button
+                      key={cat.slug}
+                      type="button"
+                      onClick={() => toggleCatCard(cat.slug)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border cursor-pointer transition ${
+                        isHidden
+                          ? 'bg-gray-100 text-gray-400 border-gray-200 line-through hover:bg-gray-200'
+                          : 'bg-violet-50 text-violet-700 border-violet-300 hover:bg-violet-100'
+                      }`}
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.name}</span>
+                      <span>{isHidden ? '➕' : '✓'}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="inline-flex items-center gap-1">
+                <span className="text-gray-500">Cột:</span>
+                {[2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => persistHomePatch({ categories_cols: n })}
+                    className={`px-2 py-0.5 rounded-lg cursor-pointer transition ${
+                      catCols === n ? 'bg-violet-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className={catGridClass}>
+            {visibleCategories.map((cat, catIdx) => {
               const catCount = products.filter((p) => (p.categorySlug || (p as any).category) === cat.slug).length;
               const swapCat = (from: number, to: number) => {
-                if (from === to || from < 0 || to < 0 || to >= orderedCategories.length) return;
+                if (from === to || from < 0 || to < 0 || to >= visibleCategories.length) return;
+                const fromSlug = visibleCategories[from].slug;
+                const toSlug = visibleCategories[to].slug;
                 const slugs = orderedCategories.map((c) => c.slug);
-                const [moved] = slugs.splice(from, 1);
-                slugs.splice(to, 0, moved);
+                const realFrom = slugs.indexOf(fromSlug);
+                const realTo = slugs.indexOf(toSlug);
+                if (realFrom < 0 || realTo < 0) return;
+                const [moved] = slugs.splice(realFrom, 1);
+                slugs.splice(realTo, 0, moved);
                 persistHomePatch({ category_order: slugs });
               };
               if (visualEditOn) {
@@ -845,12 +906,20 @@ export default function HomePageClient({
                       </button>
                       <button
                         type="button"
-                        disabled={catIdx === orderedCategories.length - 1}
+                        disabled={catIdx === visibleCategories.length - 1}
                         onClick={() => swapCat(catIdx, catIdx + 1)}
                         className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
                         title="Đổi sang phải"
                       >
                         →
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleCatCard(cat.slug)}
+                        className="px-1 hover:bg-rose-100 text-rose-600 rounded cursor-pointer"
+                        title="Ẩn danh mục này"
+                      >
+                        ✕
                       </button>
                     </div>
                     <div
