@@ -190,6 +190,11 @@ export default function InlineEditorOverlay({
       categories_cols: homeCfg?.categories_cols ?? 4,
       categories_limit: homeCfg?.categories_limit ?? CATEGORIES.length,
       categories_hidden: Array.isArray(homeCfg?.categories_hidden) ? homeCfg.categories_hidden : [],
+      vendors_title: homeCfg?.vendors_title || '🏬 Gian Hàng Nổi Bật',
+      vendors_badge: homeCfg?.vendors_badge !== undefined ? homeCfg.vendors_badge : 'Chính hãng',
+      vendors_show_all: homeCfg?.vendors_show_all !== false,
+      vendors_limit: homeCfg?.vendors_limit ?? 6,
+      vendors_layout: homeCfg?.vendors_layout || 'scroll',
       hidden_categories: Array.isArray(homeCfg?.hidden_categories) ? homeCfg.hidden_categories : [],
       blog_count: homeCfg?.blog_count ?? 4,
       blog_cols: homeCfg?.blog_cols ?? 3,
@@ -1263,7 +1268,102 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['theme', 'header_nav', 'footer', 'hero', 'banners', 'categories', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {editingId === 'vendors' && (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Tiêu đề khối Gian hàng</label>
+                  <input
+                    type="text"
+                    value={draft.vendors_title || ''}
+                    onChange={(e) => handleDraftChange({ vendors_title: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Nhãn nhỏ bên cạnh (để trống để ẩn)</label>
+                  <input
+                    type="text"
+                    value={draft.vendors_badge ?? ''}
+                    placeholder="VD: Chính hãng, Đối tác uy tín..."
+                    onChange={(e) => handleDraftChange({ vendors_badge: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-gray-700">Chế độ số lượng hiển thị</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDraftChange({ vendors_show_all: true })}
+                      className={`py-2 rounded-xl font-bold border cursor-pointer transition ${
+                        draft.vendors_show_all !== false
+                          ? 'bg-violet-600 text-white border-violet-600'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      Hiện tất cả
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDraftChange({ vendors_show_all: false })}
+                      className={`py-2 rounded-xl font-bold border cursor-pointer transition ${
+                        draft.vendors_show_all === false
+                          ? 'bg-violet-600 text-white border-violet-600'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      Giới hạn số lượng
+                    </button>
+                  </div>
+                </div>
+                {draft.vendors_show_all === false && (
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Số gian hàng hiển thị (1-30)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      value={draft.vendors_limit ?? 6}
+                      onChange={(e) =>
+                        handleDraftChange({
+                          vendors_limit: Math.max(1, Math.min(30, Number(e.target.value) || 6)),
+                        })
+                      }
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <label className="font-bold text-gray-700">Kiểu bố cục hiển thị</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleDraftChange({ vendors_layout: 'scroll' })}
+                      className={`py-2 rounded-xl font-bold border cursor-pointer transition ${
+                        (draft.vendors_layout || 'scroll') === 'scroll'
+                          ? 'bg-violet-600 text-white border-violet-600'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      ↔ Cuộn ngang
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDraftChange({ vendors_layout: 'grid' })}
+                      className={`py-2 rounded-xl font-bold border cursor-pointer transition ${
+                        draft.vendors_layout === 'grid'
+                          ? 'bg-violet-600 text-white border-violet-600'
+                          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                      }`}
+                    >
+                      ⊞ Lưới nhiều dòng
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!['theme', 'header_nav', 'footer', 'hero', 'vendors', 'banners', 'categories', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>
