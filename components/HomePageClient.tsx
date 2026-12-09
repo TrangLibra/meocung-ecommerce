@@ -1422,29 +1422,72 @@ export default function HomePageClient({
                 )}
 
                 {/* Banner Quảng Cáo Bài Viết / Ưu Đãi Sàn */}
-                <div
-                  className="rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4"
-                  style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
-                >
-                  <div className="space-y-1 text-center sm:text-left">
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">
-                      🎁 Ưu đãi dành cho Sen mới
-                    </span>
-                    <h3 className="text-lg sm:text-2xl font-black">
-                      {homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!'}
-                    </h3>
-                    <p className="text-xs sm:text-sm opacity-90">
-                      Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.
-                    </p>
-                  </div>
-                  <Link
-                    href="/products"
-                    className="shrink-0 px-6 py-3 rounded-full bg-white font-extrabold text-xs sm:text-sm shadow-md hover:bg-orange-50 transition"
-                    style={{ color: accent }}
+                {homeCfg?.promo_hidden !== true && (
+                  <div
+                    className={`rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 ${
+                      visualEditOn ? 'border-2 border-dashed border-white/70' : ''
+                    }`}
+                    style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
                   >
-                    Khám phá ưu đãi →
-                  </Link>
-                </div>
+                    <div className="space-y-1 text-center sm:text-left flex-1">
+                      <span
+                        contentEditable={visualEditOn}
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          if (!visualEditOn) return;
+                          const val = (e.currentTarget.textContent || '').trim();
+                          if (val && val !== (homeCfg?.promo_badge || '🎁 Ưu đãi dành cho Sen mới')) {
+                            persistHomePatch({ promo_badge: val });
+                          }
+                        }}
+                        className={`inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider ${
+                          visualEditOn ? 'outline-none focus:bg-white/30 cursor-text' : ''
+                        }`}
+                      >
+                        {homeCfg?.promo_badge || '🎁 Ưu đãi dành cho Sen mới'}
+                      </span>
+                      <h3
+                        contentEditable={visualEditOn}
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          if (!visualEditOn) return;
+                          const val = (e.currentTarget.textContent || '').trim();
+                          if (val && val !== (homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!')) {
+                            persistHomePatch({ promo_title: val });
+                          }
+                        }}
+                        className={`text-lg sm:text-2xl font-black ${
+                          visualEditOn ? 'outline-none focus:bg-white/15 rounded px-1 cursor-text' : ''
+                        }`}
+                      >
+                        {homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!'}
+                      </h3>
+                      <p
+                        contentEditable={visualEditOn}
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          if (!visualEditOn) return;
+                          const val = (e.currentTarget.textContent || '').trim();
+                          if (val !== (homeCfg?.promo_subtitle || 'Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.')) {
+                            persistHomePatch({ promo_subtitle: val });
+                          }
+                        }}
+                        className={`text-xs sm:text-sm opacity-90 ${
+                          visualEditOn ? 'outline-none focus:bg-white/15 rounded px-1 cursor-text' : ''
+                        }`}
+                      >
+                        {homeCfg?.promo_subtitle || 'Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.'}
+                      </p>
+                    </div>
+                    <Link
+                      href={homeCfg?.promo_btn_link || '/products'}
+                      className="shrink-0 px-6 py-3 rounded-full bg-white font-extrabold text-xs sm:text-sm shadow-md hover:bg-orange-50 transition"
+                      style={{ color: accent }}
+                    >
+                      {homeCfg?.promo_btn_text || 'Khám phá ưu đãi →'}
+                    </Link>
+                  </div>
+                )}
               </div>
             );
           })()}
