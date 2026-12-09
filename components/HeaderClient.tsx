@@ -106,11 +106,21 @@ export default function HeaderClient() {
         }));
       }
     };
+    const onThemeChange = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.primary_color) {
+        setSiteCfg((prev: any) => ({ ...prev, primary_color: detail.primary_color }));
+      }
+    };
     window.addEventListener('message', onMsg);
+    window.addEventListener('meocung-theme-change', onThemeChange);
     if (window.self !== window.top) {
       window.parent?.postMessage({ type: 'payload-live-preview', ready: true }, '*');
     }
-    return () => window.removeEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      window.removeEventListener('meocung-theme-change', onThemeChange);
+    };
   }, []);
 
   useEffect(() => {

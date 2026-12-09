@@ -48,6 +48,7 @@ export default function HomePageClient({
     const col = homeCfg?.accent_color || homeCfg?.primary_color;
     if (col && typeof document !== 'undefined') {
       document.documentElement.style.setProperty('--primary', col);
+      window.dispatchEvent(new CustomEvent('meocung-theme-change', { detail: { primary_color: col } }));
     }
   }, [homeCfg?.accent_color, homeCfg?.primary_color]);
 
@@ -1244,10 +1245,14 @@ export default function HomePageClient({
         setHistoryStack((h) => [...h.slice(-24), prev]);
       }
       const updated = { ...prev, ...patch };
+      const topPrimary = updated.accent_color || updated.primary_color;
       fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pages_config: { home: updated } }),
+        body: JSON.stringify({
+          ...(topPrimary ? { primary_color: topPrimary } : {}),
+          pages_config: { home: updated },
+        }),
       })
         .then(() => {
           setInlineSaveSignal('saved');
@@ -1264,10 +1269,14 @@ export default function HomePageClient({
       const previousCfg = h[h.length - 1];
       setInlineSaveSignal('saving');
       setHomeCfg(previousCfg);
+      const topPrimary = previousCfg?.accent_color || previousCfg?.primary_color;
       fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pages_config: { home: previousCfg } }),
+        body: JSON.stringify({
+          ...(topPrimary ? { primary_color: topPrimary } : {}),
+          pages_config: { home: previousCfg },
+        }),
       })
         .then(() => {
           setInlineSaveSignal('saved');
