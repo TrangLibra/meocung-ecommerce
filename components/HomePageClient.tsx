@@ -27,6 +27,10 @@ export default function HomePageClient({
 }: HomePageClientProps) {
   const [homeCfg, setHomeCfg] = useState<any>(initialHomeCfg || {});
   const [hotline, setHotline] = useState<string>(initialBanner?.hotline || '0382 542 737');
+  const [visualEditOn, setVisualEditOn] = useState<boolean>(false);
+  const [draggedSecId, setDraggedSecId] = useState<string | null>(null);
+  const [dragOverSecId, setDragOverSecId] = useState<string | null>(null);
+  const [requestEditSecId, setRequestEditSecId] = useState<string | null>(null);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -600,13 +604,122 @@ export default function HomePageClient({
     return null;
   };
 
+  const persistReorderedSections = (next: any[]) => {
+    setHomeCfg((prev: any) => {
+      const updated = { ...prev, sections: next };
+      fetch('/api/admin/site-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pages_config: { home: updated } }),
+      }).catch(() => {});
+      return updated;
+    });
+  };
+
+  const handleDropSection = (targetId: string) => {
+    if (!draggedSecId || draggedSecId === targetId) {
+      setDraggedSecId(null);
+      setDragOverSecId(null);
+      return;
+    }
+    const fromIdx = sections.findIndex((s: any) => s.id === draggedSecId);
+    const toIdx = sections.findIndex((s: any) => s.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...sections];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    persistReorderedSections(next);
+    setDraggedSecId(null);
+    setDragOverSecId(null);
+  };
+
+  const BLOCK_NAMES: Record<string, string> = {
+    hero: 'Hero & Banner',
+    policies: 'Cam kết dịch vụ',
+    vendors: 'Gian hàng đối tác',
+    banners: 'Banner khuyến mãi',
+    categories: 'Danh mục sản phẩm',
+    category_products: 'Sản phẩm theo danh mục',
+    products: 'Sản phẩm nổi bật',
+    blog: 'Tin tức & Cẩm nang',
+  };
+
   return (
     <div className="space-y-12 rounded-3xl p-1" style={pageStyle}>
-      {sections.map((sec: any, idx: number) => renderSection(sec, idx))}
+      {sections.map((sec: any, idx: number) => {
+        const content = renderSection(sec, idx);
+        if (!content) return null;
+        if (!visualEditOn) return content;
+        const isDragging = draggedSecId === sec.id;
+        const isOver = dragOverSecId === sec.id && draggedSecId !== sec.id;
+        return (
+          <div
+            key={sec.id}
+            draggable
+            onDragStart={(e) => {
+              setDraggedSecId(sec.id);
+              e.dataTransfer.effectAllowed = 'move';
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (dragOverSecId !== sec.id) setDragOverSecId(sec.id);
+            }}
+            onDragLeave={() => {
+              if (dragOverSecId === sec.id) setDragOverSecId(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleDropSection(sec.id);
+            }}
+            onDragEnd={() => {
+              setDraggedSecId(null);
+              setDragOverSecId(null);
+            }}
+            className={`relative group/apos rounded-3xl transition-all ${
+              isDragging
+                ? 'opacity-40 scale-[0.99] ring-2 ring-dashed ring-indigo-500'
+                : isOver
+                ? 'ring-4 ring-emerald-500 ring-offset-2 bg-emerald-50/20'
+                : 'hover:ring-2 hover:ring-dashed hover:ring-indigo-500/80'
+            }`}
+          >
+            {/* ApostropheCMS-style floating drag & edit bar on each block */}
+            <div className="absolute -top-3.5 left-4 z-30 flex items-center gap-1.5 rounded-full bg-slate-900/95 px-3 py-1 text-[11px] font-bold text-white shadow-lg border border-slate-700 opacity-90 group-hover/apos:opacity-100">
+              <span className="cursor-grab active:cursor-grabbing text-amber-400 select-none" title="Cầm kéo thả để đổi vị trí khối">
+                ⋮⋮ Kéo thả
+              </span>
+              <span className="text-slate-500">|</span>
+              <span className="text-slate-200">{BLOCK_NAMES[sec.id] || sec.id}</span>
+              <button
+                type="button"
+                onClick={() => setRequestEditSecId(sec.id)}
+                className="ml-1 rounded-full bg-indigo-600 hover:bg-indigo-500 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+              >
+                ✏️ Sửa khối
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = sections.map((s: any) => (s.id === sec.id ? { ...s, visible: false } : s));
+                  persistReorderedSections(next);
+                }}
+                className="rounded-full bg-slate-700 hover:bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                title="Ẩn khối này"
+              >
+                👁️ Ẩn
+              </button>
+            </div>
+            {content}
+          </div>
+        );
+      })}
       <InlineEditorOverlay
         homeCfg={homeCfg}
         activeBanner={activeBanner}
         sections={sections}
+        externalEditId={requestEditSecId}
+        onClearExternalEdit={() => setRequestEditSecId(null)}
+        onEditModeChange={(active) => setVisualEditOn(active)}
         onUpdateCfg={(patch) => setHomeCfg((prev: any) => ({ ...prev, ...patch }))}
         onUpdateSections={(next) => setHomeCfg((prev: any) => ({ ...prev, sections: next }))}
       />
