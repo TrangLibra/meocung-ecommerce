@@ -1422,7 +1422,10 @@ export default function HomePageClient({
                 )}
 
                 {/* Banner Quảng Cáo Bài Viết / Ưu Đãi Sàn */}
-                <div className="rounded-3xl bg-gradient-to-r from-[#ff7f5c] via-orange-500 to-amber-500 p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div
+                  className="rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4"
+                  style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc)` }}
+                >
                   <div className="space-y-1 text-center sm:text-left">
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider">
                       🎁 Ưu đãi dành cho Sen mới
@@ -1436,7 +1439,8 @@ export default function HomePageClient({
                   </div>
                   <Link
                     href="/products"
-                    className="shrink-0 px-6 py-3 rounded-full bg-white text-[#ff7f5c] font-extrabold text-xs sm:text-sm shadow-md hover:bg-orange-50 transition"
+                    className="shrink-0 px-6 py-3 rounded-full bg-white font-extrabold text-xs sm:text-sm shadow-md hover:bg-orange-50 transition"
+                    style={{ color: accent }}
                   >
                     Khám phá ưu đãi →
                   </Link>
