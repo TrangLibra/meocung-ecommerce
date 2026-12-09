@@ -28,9 +28,13 @@ export default function HomePageClient({
   const [homeCfg, setHomeCfg] = useState<any>(initialHomeCfg || {});
   const [hotline, setHotline] = useState<string>(initialBanner?.hotline || '0382 542 737');
   const [visualEditOn, setVisualEditOn] = useState<boolean>(false);
+  const [policyEditMode, setPolicyEditMode] = useState<'content' | 'columns'>('content');
+  const [draggedPolicyIdx, setDraggedPolicyIdx] = useState<number | null>(null);
+  const [dragOverPolicyIdx, setDragOverPolicyIdx] = useState<number | null>(null);
   const [draggedSecId, setDraggedSecId] = useState<string | null>(null);
   const [dragOverSecId, setDragOverSecId] = useState<string | null>(null);
   const [requestEditSecId, setRequestEditSecId] = useState<string | null>(null);
+  const [inlineSaveSignal, setInlineSaveSignal] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -179,13 +183,47 @@ export default function HomePageClient({
               <span>{activeBanner.badge}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight drop-shadow-sm">
-              {activeBanner.title}
-            </h1>
+            <div className={visualEditOn ? 'relative rounded-xl border border-dashed border-violet-300/90 p-3 bg-black/10 transition' : ''}>
+              {visualEditOn && (
+                <span className="inline-flex items-center gap-1 mb-2 px-2 py-0.5 rounded bg-white text-violet-700 text-[10px] font-bold shadow-xs">
+                  <span>T</span>
+                  <span>HERO › RICH TEXT (Bấm trực tiếp để gõ)</span>
+                </span>
+              )}
+              <h1
+                contentEditable={visualEditOn}
+                suppressContentEditableWarning
+                onBlur={(e) => {
+                  if (!visualEditOn) return;
+                  const val = (e.currentTarget.textContent || '').trim();
+                  if (val && val !== activeBanner.title) {
+                    persistHomePatch({ hero_title: val });
+                  }
+                }}
+                className={`text-3xl sm:text-5xl font-black tracking-tight leading-tight drop-shadow-sm ${
+                  visualEditOn ? 'outline-none focus:bg-white/15 rounded px-1 cursor-text' : ''
+                }`}
+              >
+                {activeBanner.title}
+              </h1>
 
-            <p className="text-sm sm:text-base leading-relaxed max-w-xl opacity-90">
-              {activeBanner.subtitle}
-            </p>
+              <p
+                contentEditable={visualEditOn}
+                suppressContentEditableWarning
+                onBlur={(e) => {
+                  if (!visualEditOn) return;
+                  const val = (e.currentTarget.textContent || '').trim();
+                  if (val !== activeBanner.subtitle) {
+                    persistHomePatch({ hero_subtitle: val });
+                  }
+                }}
+                className={`mt-3 text-sm sm:text-base leading-relaxed max-w-xl opacity-90 ${
+                  visualEditOn ? 'outline-none focus:bg-white/15 rounded px-1 cursor-text' : ''
+                }`}
+              >
+                {activeBanner.subtitle}
+              </p>
+            </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
@@ -219,25 +257,144 @@ export default function HomePageClient({
     }
 
     if (sec.id === 'policies') {
+      const reorderPolicies = (fromIdx: number, toIdx: number) => {
+        if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+        const next = [...policies];
+        const [moved] = next.splice(fromIdx, 1);
+        next.splice(toIdx, 0, moved);
+        persistHomePatch({ policies: next });
+      };
       return (
-        <section key={`sec-policies-${idx}`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {policies.map((policy, index) => (
-              <Link
-                key={index}
-                href={policy.href}
-                className="flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer"
-                style={{ backgroundColor: policy.bgColor }}
+        <section key={`sec-policies-${idx}`} className="space-y-3">
+          {visualEditOn && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
+              <span className="px-2.5 py-1 text-violet-700">▤ LAYOUT</span>
+              <button
+                type="button"
+                onClick={() => setPolicyEditMode('content')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  policyEditMode === 'content'
+                    ? 'bg-violet-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
               >
-                <div className="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">
-                  {policy.icon}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-snug">{policy.title}</h3>
-                  <p className="text-xs text-gray-600 mt-0.5 truncate">{policy.subtitle}</p>
-                </div>
-              </Link>
-            ))}
+                EDIT CONTENT
+              </button>
+              <button
+                type="button"
+                onClick={() => setPolicyEditMode('columns')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  policyEditMode === 'columns'
+                    ? 'bg-violet-600 text-white shadow-xs'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                EDIT COLUMNS (Kéo thả cột)
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {policies.map((policy: any, index: number) => {
+              if (visualEditOn) {
+                const isColMode = policyEditMode === 'columns';
+                const isOverCol = dragOverPolicyIdx === index && draggedPolicyIdx !== index;
+                return (
+                  <div
+                    key={index}
+                    draggable={isColMode}
+                    onDragStart={(e) => {
+                      if (!isColMode) return;
+                      e.stopPropagation();
+                      setDraggedPolicyIdx(index);
+                    }}
+                    onDragOver={(e) => {
+                      if (!isColMode) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (dragOverPolicyIdx !== index) setDragOverPolicyIdx(index);
+                    }}
+                    onDrop={(e) => {
+                      if (!isColMode) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (draggedPolicyIdx !== null) reorderPolicies(draggedPolicyIdx, index);
+                      setDraggedPolicyIdx(null);
+                      setDragOverPolicyIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedPolicyIdx(null);
+                      setDragOverPolicyIdx(null);
+                    }}
+                    className={`relative flex items-center gap-4 rounded-2xl p-4 sm:p-5 transition-all ${
+                      isColMode
+                        ? isOverCol
+                          ? 'border-2 border-violet-600 bg-violet-50 ring-4 ring-violet-200 cursor-grabbing'
+                          : 'border-2 border-dashed border-violet-400 cursor-grab active:cursor-grabbing hover:shadow-md'
+                        : 'border border-dashed border-violet-300'
+                    }`}
+                    style={{ backgroundColor: isOverCol ? '#ede9fe' : policy.bgColor }}
+                  >
+                    {isColMode && (
+                      <span
+                        className="absolute -top-2.5 left-3 px-2 py-0.5 rounded-md bg-white border border-violet-300 text-violet-700 text-[10px] font-black shadow-xs select-none"
+                        title="Cầm kéo thả sang cột khác"
+                      >
+                        ✥ Kéo cột {index + 1}
+                      </span>
+                    )}
+                    <div className="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">
+                      {policy.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        contentEditable={!isColMode}
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          const val = (e.currentTarget.textContent || '').trim();
+                          if (val && val !== policy.title) {
+                            const next = policies.map((p: any, i: number) => (i === index ? { ...p, title: val } : p));
+                            persistHomePatch({ policies: next });
+                          }
+                        }}
+                        className="font-bold text-gray-900 text-sm sm:text-base leading-snug outline-none focus:bg-white/70 rounded px-0.5"
+                      >
+                        {policy.title}
+                      </h3>
+                      <p
+                        contentEditable={!isColMode}
+                        suppressContentEditableWarning
+                        onBlur={(e) => {
+                          const val = (e.currentTarget.textContent || '').trim();
+                          if (val !== policy.subtitle) {
+                            const next = policies.map((p: any, i: number) => (i === index ? { ...p, subtitle: val } : p));
+                            persistHomePatch({ policies: next });
+                          }
+                        }}
+                        className="text-xs text-gray-600 mt-0.5 outline-none focus:bg-white/70 rounded px-0.5"
+                      >
+                        {policy.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <Link
+                  key={index}
+                  href={policy.href}
+                  className="flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer"
+                  style={{ backgroundColor: policy.bgColor }}
+                >
+                  <div className="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">
+                    {policy.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-gray-900 text-sm sm:text-base leading-snug">{policy.title}</h3>
+                    <p className="text-xs text-gray-600 mt-0.5 truncate">{policy.subtitle}</p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </section>
       );
@@ -604,16 +761,26 @@ export default function HomePageClient({
     return null;
   };
 
-  const persistReorderedSections = (next: any[]) => {
+  const persistHomePatch = (patch: Record<string, any>) => {
+    setInlineSaveSignal('saving');
     setHomeCfg((prev: any) => {
-      const updated = { ...prev, sections: next };
+      const updated = { ...prev, ...patch };
       fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pages_config: { home: updated } }),
-      }).catch(() => {});
+      })
+        .then(() => {
+          setInlineSaveSignal('saved');
+          setTimeout(() => setInlineSaveSignal('idle'), 2000);
+        })
+        .catch(() => setInlineSaveSignal('idle'));
       return updated;
     });
+  };
+
+  const persistReorderedSections = (next: any[]) => {
+    persistHomePatch({ sections: next });
   };
 
   const handleDropSection = (targetId: string) => {
@@ -718,6 +885,7 @@ export default function HomePageClient({
         activeBanner={activeBanner}
         sections={sections}
         externalEditId={requestEditSecId}
+        externalSaveState={inlineSaveSignal}
         onClearExternalEdit={() => setRequestEditSecId(null)}
         onEditModeChange={(active) => setVisualEditOn(active)}
         onUpdateCfg={(patch) => setHomeCfg((prev: any) => ({ ...prev, ...patch }))}
