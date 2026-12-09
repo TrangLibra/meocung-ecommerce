@@ -1007,7 +1007,19 @@ export default function HomePageClient({
   };
 
   return (
-    <div className="space-y-12 rounded-3xl p-1" style={pageStyle}>
+    <div
+      className="space-y-12 rounded-3xl p-1"
+      style={pageStyle}
+      onClickCapture={(e) => {
+        if (!visualEditOn) return;
+        const target = e.target as HTMLElement | null;
+        if (!target || target.closest('[data-visual-editor-ui="true"]')) return;
+        if (target.closest('a[href]')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+    >
       {sections.map((sec: any, idx: number) => {
         const content = renderSection(sec, idx);
         if (!content) return null;
