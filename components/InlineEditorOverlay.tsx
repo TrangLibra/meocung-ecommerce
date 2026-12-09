@@ -188,7 +188,12 @@ export default function InlineEditorOverlay({
       blog_count: homeCfg?.blog_count ?? 4,
       blog_cols: homeCfg?.blog_cols ?? 3,
       blog_category: homeCfg?.blog_category || 'all',
+      promo_badge: homeCfg?.promo_badge || '🎁 Ưu đãi dành cho Sen mới',
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
+      promo_subtitle: homeCfg?.promo_subtitle || 'Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.',
+      promo_btn_text: homeCfg?.promo_btn_text || 'Khám phá ưu đãi →',
+      promo_btn_link: homeCfg?.promo_btn_link || '/products',
+      promo_hidden: Boolean(homeCfg?.promo_hidden),
     });
   };
 
@@ -1035,6 +1040,58 @@ export default function InlineEditorOverlay({
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="pt-3 border-t border-gray-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-gray-800">Banner Ưu đãi Săn Deal</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDraftChange({ promo_hidden: !draft.promo_hidden })}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                        draft.promo_hidden ? 'bg-gray-200 text-gray-600' : 'bg-violet-100 text-violet-700'
+                      }`}
+                    >
+                      {draft.promo_hidden ? '➕ Đang ẩn' : '👁️ Đang hiện'}
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={draft.promo_badge || ''}
+                    placeholder="Nhãn ưu đãi"
+                    onChange={(e) => handleDraftChange({ promo_badge: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-1.5 outline-none focus:border-violet-500"
+                  />
+                  <input
+                    type="text"
+                    value={draft.promo_title || ''}
+                    placeholder="Tiêu đề banner"
+                    onChange={(e) => handleDraftChange({ promo_title: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-1.5 font-bold outline-none focus:border-violet-500"
+                  />
+                  <textarea
+                    rows={2}
+                    value={draft.promo_subtitle || ''}
+                    placeholder="Mô tả phụ"
+                    onChange={(e) => handleDraftChange({ promo_subtitle: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-1.5 outline-none focus:border-violet-500"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={draft.promo_btn_text || ''}
+                      placeholder="Chữ nút bấm"
+                      onChange={(e) => handleDraftChange({ promo_btn_text: e.target.value })}
+                      className="rounded-xl border border-gray-200 px-3 py-1.5 outline-none focus:border-violet-500"
+                    />
+                    <input
+                      type="text"
+                      value={draft.promo_btn_link || ''}
+                      placeholder="/products"
+                      onChange={(e) => handleDraftChange({ promo_btn_link: e.target.value })}
+                      className="rounded-xl border border-gray-200 px-3 py-1.5 font-mono outline-none focus:border-violet-500"
+                    />
+                  </div>
                 </div>
               </div>
             )}
