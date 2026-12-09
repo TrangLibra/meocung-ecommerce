@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { CATEGORIES } from '@/lib/products';
 
 export interface InlineSectionItem {
   id: string;
@@ -144,6 +145,7 @@ export default function InlineEditorOverlay({
       products_cols: homeCfg?.products_cols ?? 4,
       policies_cols: homeCfg?.policies_cols ?? 4,
       banners_cols: homeCfg?.banners_cols ?? 2,
+      hidden_categories: Array.isArray(homeCfg?.hidden_categories) ? homeCfg.hidden_categories : [],
       blog_count: homeCfg?.blog_count ?? 4,
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
@@ -597,6 +599,45 @@ export default function InlineEditorOverlay({
                         {n} cột
                       </button>
                     ))}
+                  </div>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <label className="font-bold text-gray-700 block">Bật / Tắt từng danh mục hiển thị</label>
+                  <div className="space-y-1.5">
+                    {CATEGORIES.map((cat) => {
+                      const hiddenList: string[] = Array.isArray(draft.hidden_categories) ? draft.hidden_categories : [];
+                      const isHidden = hiddenList.includes(cat.slug);
+                      const toggle = () => {
+                        const next = isHidden
+                          ? hiddenList.filter((s) => s !== cat.slug)
+                          : [...hiddenList, cat.slug];
+                        handleDraftChange({ hidden_categories: next });
+                      };
+                      return (
+                        <div
+                          key={cat.slug}
+                          className={`flex items-center justify-between rounded-xl border px-3 py-2 transition ${
+                            isHidden ? 'bg-gray-50 border-gray-200 text-gray-400' : 'bg-white border-violet-200 text-gray-900'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2 font-bold">
+                            <span>{cat.icon}</span>
+                            <span className={isHidden ? 'line-through' : ''}>{cat.name}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={toggle}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition ${
+                              isHidden
+                                ? 'bg-gray-200 text-gray-600 hover:bg-violet-600 hover:text-white'
+                                : 'bg-violet-100 text-violet-700 hover:bg-rose-100 hover:text-rose-700'
+                            }`}
+                          >
+                            {isHidden ? '➕ Đang ẩn' : '👁️ Đang hiện'}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>
