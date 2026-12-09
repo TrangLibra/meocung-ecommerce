@@ -43,6 +43,8 @@ export default function HomePageClient({
   const [dragOverVendorIdx, setDragOverVendorIdx] = useState<number | null>(null);
   const [draggedProd, setDraggedProd] = useState<{ cat: string; idx: number } | null>(null);
   const [dragOverProd, setDragOverProd] = useState<{ cat: string; idx: number } | null>(null);
+  const [draggedBlogIdx, setDraggedBlogIdx] = useState<number | null>(null);
+  const [dragOverBlogIdx, setDragOverBlogIdx] = useState<number | null>(null);
 
   useEffect(() => {
     const col = homeCfg?.accent_color || homeCfg?.primary_color;
@@ -177,6 +179,14 @@ export default function HomePageClient({
     }
     return sorted;
   }, [vendors, homeCfg?.vendor_order]);
+
+  const blogCategories = React.useMemo(() => {
+    const set = new Set<string>();
+    for (const p of posts) {
+      if (p?.category) set.add(String(p.category));
+    }
+    return Array.from(set);
+  }, [posts]);
 
   const orderedCategories = React.useMemo(() => {
     const order = Array.isArray(homeCfg?.category_order) ? homeCfg.category_order : null;
@@ -1098,7 +1108,41 @@ export default function HomePageClient({
     }
 
     if (sec.id === 'blog') {
-      const blogCount = Number(homeCfg?.blog_count || 3);
+      const blogCount = Number(homeCfg?.blog_count || 4);
+      const blogCols = Number(homeCfg?.blog_cols || 3);
+      const blogGridClass =
+        blogCols === 2
+          ? 'grid grid-cols-1 sm:grid-cols-2 gap-5'
+          : blogCols === 4
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
+      const selectedBlogCat = homeCfg?.blog_category || 'all';
+      const filteredPosts =
+        selectedBlogCat && selectedBlogCat !== 'all'
+          ? posts.filter((p) => String(p?.category || '') === selectedBlogCat)
+          : posts;
+      const savedBlogOrder = Array.isArray(homeCfg?.blog_order) ? homeCfg.blog_order.map(String) : null;
+      let orderedPosts = filteredPosts;
+      if (savedBlogOrder && savedBlogOrder.length > 0) {
+        const pMap = new Map(filteredPosts.map((p) => [String(p.id), p]));
+        const sorted = savedBlogOrder.map((id: string) => pMap.get(id)).filter(Boolean);
+        for (const p of filteredPosts) {
+          if (!sorted.some((s: any) => String(s.id) === String(p.id))) sorted.push(p);
+        }
+        orderedPosts = sorted;
+      }
+      const visiblePosts = orderedPosts.slice(0, blogCount);
+      const leadPost = visiblePosts[0];
+      const restPosts = visiblePosts.slice(1);
+
+      const swapBlog = (from: number, to: number) => {
+        if (from === to || from < 0 || to < 0 || to >= orderedPosts.length) return;
+        const ids = orderedPosts.map((p) => String(p.id));
+        const [moved] = ids.splice(from, 1);
+        ids.splice(to, 0, moved);
+        persistHomePatch({ blog_order: ids });
+      };
+
       return (
         <section key={`sec-blog-${idx}`} className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-2">
@@ -1121,14 +1165,107 @@ export default function HomePageClient({
             </Link>
           </div>
 
+          {visualEditOn && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-200 bg-white px-3 py-2 shadow-sm text-[11px] font-bold">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-violet-700 mr-1">📰 Danh mục bài viết:</span>
+                <button
+                  type="button"
+                  onClick={() => persistHomePatch({ blog_category: 'all' })}
+                  className={`px-2.5 py-1 rounded-full border cursor-pointer transition ${
+                    selectedBlogCat === 'all'
+                      ? 'bg-violet-600 text-white border-violet-600'
+                      : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                  }`}
+                >
+                  Tất cả ({posts.length})
+                </button>
+                {blogCategories.map((catSlug) => (
+                  <button
+                    key={catSlug}
+                    type="button"
+                    onClick={() => persistHomePatch({ blog_category: catSlug })}
+                    className={`px-2.5 py-1 rounded-full border cursor-pointer transition ${
+                      selectedBlogCat === catSlug
+                        ? 'bg-violet-600 text-white border-violet-600'
+                        : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
+                    }`}
+                  >
+                    {catSlug}
+                  </button>
+                ))}
+              </div>
+              <div className="inline-flex items-center gap-1">
+                <span className="text-gray-500">Cột:</span>
+                {[2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => persistHomePatch({ blog_cols: n })}
+                    className={`px-2 py-0.5 rounded-lg cursor-pointer transition ${
+                      blogCols === n ? 'bg-violet-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {(() => {
-            const visiblePosts = posts.slice(0, blogCount);
-            const leadPost = visiblePosts[0];
-            const restPosts = visiblePosts.slice(1);
             return (
               <div className="space-y-5">
                 {leadPost && (
-                  <article className="group bg-white rounded-3xl border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-200 grid grid-cols-1 md:grid-cols-2">
+                  <article
+                    draggable={visualEditOn}
+                    onDragStart={(e) => {
+                      if (!visualEditOn) return;
+                      e.stopPropagation();
+                      setDraggedBlogIdx(0);
+                    }}
+                    onDragOver={(e) => {
+                      if (!visualEditOn) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (dragOverBlogIdx !== 0) setDragOverBlogIdx(0);
+                    }}
+                    onDrop={(e) => {
+                      if (!visualEditOn) return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (draggedBlogIdx !== null) swapBlog(draggedBlogIdx, 0);
+                      setDraggedBlogIdx(null);
+                      setDragOverBlogIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDraggedBlogIdx(null);
+                      setDragOverBlogIdx(null);
+                    }}
+                    className={`relative group bg-white rounded-3xl border overflow-hidden hover:shadow-xl transition-all duration-200 grid grid-cols-1 md:grid-cols-2 ${
+                      visualEditOn
+                        ? dragOverBlogIdx === 0 && draggedBlogIdx !== 0
+                          ? 'border-violet-600 ring-4 ring-violet-300 cursor-grabbing'
+                          : 'border-dashed border-violet-400 border-2 cursor-grab active:cursor-grabbing'
+                        : 'border-gray-100'
+                    }`}
+                  >
+                    {visualEditOn && restPosts.length > 0 && (
+                      <div className="absolute top-3 right-3 z-20 inline-flex items-center gap-1 rounded-lg bg-white/95 border border-violet-300 px-2 py-1 text-[11px] font-black text-violet-700 shadow-md">
+                        <span className="select-none">✥ Nổi bật</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            swapBlog(0, 1);
+                          }}
+                          className="px-1.5 py-0.5 hover:bg-violet-100 rounded cursor-pointer"
+                          title="Đổi xuống vị trí tiếp theo"
+                        >
+                          ↓ Đẩy xuống
+                        </button>
+                      </div>
+                    )}
                     <Link href={`/posts/${leadPost.slug}`} className="block relative aspect-[16/10] md:aspect-auto md:min-h-[260px] overflow-hidden bg-gray-100">
                       <img
                         src={leadPost.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'}
@@ -1136,7 +1273,7 @@ export default function HomePageClient({
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                         loading="lazy"
                       />
-                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#ff7f5c] text-white text-[11px] font-bold shadow">
+                      <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#ff7f5c] text-white text-[11px] font-bold shadow" style={{ backgroundColor: accent }}>
                         ⭐ Bài viết nổi bật
                       </span>
                     </Link>
@@ -1175,36 +1312,112 @@ export default function HomePageClient({
                 )}
 
                 {restPosts.length > 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                    {restPosts.map((post) => (
-                      <article key={post.id} className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-200 flex flex-col">
-                        <Link href={`/posts/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
-                          <img src={post.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                          {post.category && (
-                            <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold">
-                              {post.category}
-                            </span>
+                  <div className={blogGridClass}>
+                    {restPosts.map((post, rIdx) => {
+                      const realIdx = rIdx + 1;
+                      const isOverB = dragOverBlogIdx === realIdx && draggedBlogIdx !== realIdx;
+                      return (
+                        <article
+                          key={post.id}
+                          draggable={visualEditOn}
+                          onDragStart={(e) => {
+                            if (!visualEditOn) return;
+                            e.stopPropagation();
+                            setDraggedBlogIdx(realIdx);
+                          }}
+                          onDragOver={(e) => {
+                            if (!visualEditOn) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (dragOverBlogIdx !== realIdx) setDragOverBlogIdx(realIdx);
+                          }}
+                          onDrop={(e) => {
+                            if (!visualEditOn) return;
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (draggedBlogIdx !== null) swapBlog(draggedBlogIdx, realIdx);
+                            setDraggedBlogIdx(null);
+                            setDragOverBlogIdx(null);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedBlogIdx(null);
+                            setDragOverBlogIdx(null);
+                          }}
+                          className={`relative group bg-white rounded-2xl border overflow-hidden hover:shadow-lg transition-all duration-200 flex flex-col ${
+                            visualEditOn
+                              ? isOverB
+                                ? 'border-violet-600 ring-4 ring-violet-300 scale-[1.01] cursor-grabbing'
+                                : 'border-dashed border-violet-400 border-2 cursor-grab active:cursor-grabbing'
+                              : 'border-gray-100'
+                          }`}
+                        >
+                          {visualEditOn && (
+                            <div className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-0.5 rounded-lg bg-white/95 border border-violet-300 px-1.5 py-0.5 text-[10px] font-black text-violet-700 shadow-md">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  swapBlog(realIdx, 0);
+                                }}
+                                className="px-1 hover:bg-amber-100 text-amber-600 rounded cursor-pointer"
+                                title="Đẩy lên làm Bài viết nổi bật"
+                              >
+                                ↑★
+                              </button>
+                              <button
+                                type="button"
+                                disabled={realIdx <= 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  swapBlog(realIdx, realIdx - 1);
+                                }}
+                                className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                                title="Đổi sang trái"
+                              >
+                                ←
+                              </button>
+                              <button
+                                type="button"
+                                disabled={realIdx >= visiblePosts.length - 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  swapBlog(realIdx, realIdx + 1);
+                                }}
+                                className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                                title="Đổi sang phải"
+                              >
+                                →
+                              </button>
+                            </div>
                           )}
-                        </Link>
+                          <Link href={`/posts/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
+                            <img src={post.image || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800'} alt={post.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                            {post.category && (
+                              <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-white text-[11px] font-bold">
+                                {post.category}
+                              </span>
+                            )}
+                          </Link>
 
-                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                          <h3 className="font-bold text-gray-900 text-sm sm:text-base line-clamp-2 transition leading-snug">
-                            <Link href={`/posts/${post.slug}`}>{post.title}</Link>
-                          </h3>
+                          <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                            <h3 className="font-bold text-gray-900 text-sm sm:text-base line-clamp-2 transition leading-snug">
+                              <Link href={`/posts/${post.slug}`}>{post.title}</Link>
+                            </h3>
 
-                          <div className="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50">
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5" />
-                              <span>{post.date_created ? new Date(post.date_created).toLocaleDateString('vi-VN') : 'Mới cập nhật'}</span>
-                            </span>
-                            <Link href={`/posts/${post.slug}`} className="font-bold inline-flex items-center gap-0.5" style={{ color: accent }}>
-                              <span>Đọc tiếp</span>
-                              <ArrowRight className="w-3 h-3" />
-                            </Link>
+                            <div className="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-50">
+                              <span className="flex items-center gap-1">
+                                <Calendar className="w-3.5 h-3.5" />
+                                <span>{post.date_created ? new Date(post.date_created).toLocaleDateString('vi-VN') : 'Mới cập nhật'}</span>
+                              </span>
+                              <Link href={`/posts/${post.slug}`} className="font-bold inline-flex items-center gap-0.5" style={{ color: accent }}>
+                                <span>Đọc tiếp</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </Link>
+                            </div>
                           </div>
-                        </div>
-                      </article>
-                    ))}
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1421,6 +1634,7 @@ export default function HomePageClient({
         homeCfg={homeCfg}
         activeBanner={activeBanner}
         sections={sections}
+        blogCategories={blogCategories}
         externalEditId={requestEditSecId}
         externalSaveState={inlineSaveSignal}
         canUndo={historyStack.length > 0}
