@@ -14,13 +14,38 @@ interface InlineEditorOverlayProps {
   sections: InlineSectionItem[];
   externalEditId?: string | null;
   externalSaveState?: 'idle' | 'saving' | 'saved';
+  canUndo?: boolean;
+  undoCount?: number;
+  onUndo?: () => void;
+  onResetTheme?: () => void;
   onClearExternalEdit?: () => void;
   onEditModeChange?: (active: boolean) => void;
   onUpdateCfg: (patch: Record<string, any>) => void;
   onUpdateSections: (next: InlineSectionItem[]) => void;
 }
 
+const FONT_OPTIONS = [
+  { label: 'Mặc định (Hệ thống)', value: 'inherit' },
+  { label: 'Be Vietnam Pro (Hiện đại)', value: '"Be Vietnam Pro", system-ui, sans-serif' },
+  { label: 'Nunito (Bo tròn dễ thương)', value: '"Nunito", "Segoe UI", sans-serif' },
+  { label: 'Georgia / Serif (Sang trọng)', value: 'Georgia, "Times New Roman", serif' },
+  { label: 'Verdana (Rõ nét dễ đọc)', value: 'Verdana, Geneva, sans-serif' },
+  { label: 'Monospace (Kỹ thuật)', value: 'ui-monospace, SFMono-Regular, Menlo, monospace' },
+];
+
+const COLOR_PRESETS = [
+  { name: 'Cam San Hô', color: '#ff7f5c' },
+  { name: 'Đỏ Tươi', color: '#ef4444' },
+  { name: 'Xanh Lá', color: '#10b981' },
+  { name: 'Xanh Dương', color: '#3b82f6' },
+  { name: 'Tím Pastel', color: '#8b5cf6' },
+  { name: 'Hồng Phấn', color: '#ec4899' },
+  { name: 'Vàng Nghệ', color: '#f59e0b' },
+  { name: 'Đen Sang Trọng', color: '#1e293b' },
+];
+
 const SECTION_LABELS: Record<string, string> = {
+  theme: 'Giao diện, Font & Màu sắc',
   hero: 'Hero & Banner',
   policies: 'Cam kết dịch vụ',
   vendors: 'Gian hàng đối tác',
@@ -37,6 +62,10 @@ export default function InlineEditorOverlay({
   sections,
   externalEditId,
   externalSaveState = 'idle',
+  canUndo = false,
+  undoCount = 0,
+  onUndo,
+  onResetTheme,
   onClearExternalEdit,
   onEditModeChange,
   onUpdateCfg,
@@ -105,7 +134,15 @@ export default function InlineEditorOverlay({
       hero_subtitle: homeCfg?.hero_subtitle || activeBanner?.subtitle || '',
       hero_btn_text: homeCfg?.hero_btn_text || activeBanner?.buttonText || 'Khám phá sản phẩm',
       hero_btn_link: homeCfg?.hero_btn_link || activeBanner?.buttonLink || '/products',
+      hero_bg_color: homeCfg?.hero_bg_color || homeCfg?.accent_color || '#ff7f5c',
+      hero_text_color: homeCfg?.hero_text_color || '#ffffff',
+      accent_color: homeCfg?.accent_color || '#ff7f5c',
+      bg_color: homeCfg?.bg_color || '#ffffff',
+      text_color: homeCfg?.text_color || '#111827',
+      font_family: homeCfg?.font_family || 'inherit',
       products_per_cat: homeCfg?.products_per_cat ?? homeCfg?.products_per_category ?? 4,
+      products_cols: homeCfg?.products_cols ?? 4,
+      policies_cols: homeCfg?.policies_cols ?? 4,
       blog_count: homeCfg?.blog_count ?? 4,
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
@@ -222,6 +259,28 @@ export default function InlineEditorOverlay({
             </span>
           )}
 
+          {editMode && (
+            <>
+              <button
+                type="button"
+                onClick={() => openQuickEdit('theme')}
+                className="px-2.5 py-1 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold text-[11px] cursor-pointer transition border border-violet-200"
+                title="Đổi font chữ, màu chữ, màu nền, số cột"
+              >
+                🎨 Giao diện
+              </button>
+              <button
+                type="button"
+                disabled={!canUndo}
+                onClick={() => onUndo?.()}
+                className="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[11px] cursor-pointer transition border border-amber-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                title="Trở về bước trước đó (Undo)"
+              >
+                ↩️ Trở về{undoCount > 0 ? ` (${undoCount})` : ''}
+              </button>
+            </>
+          )}
+
           {editMode && hiddenSections.length > 0 && (
             <button
               type="button"
@@ -294,6 +353,143 @@ export default function InlineEditorOverlay({
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+            {editingId === 'theme' && (
+              <>
+                <div className="space-y-1.5">
+                  <label className="font-bold text-gray-700">Font chữ toàn trang</label>
+                  <select
+                    value={draft.font_family || 'inherit'}
+                    onChange={(e) => handleDraftChange({ font_family: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 bg-white outline-none focus:border-violet-500"
+                  >
+                    {FONT_OPTIONS.map((f) => (
+                      <option key={f.value} value={f.value}>
+                        {f.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="font-bold text-gray-700">Màu chủ đạo &amp; Hero</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COLOR_PRESETS.map((c) => (
+                      <button
+                        key={c.color}
+                        type="button"
+                        onClick={() => handleDraftChange({ accent_color: c.color, hero_bg_color: c.color, primary_color: c.color })}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer transition ${
+                          draft.accent_color === c.color ? 'border-gray-900 scale-110' : 'border-white shadow-sm'
+                        }`}
+                        style={{ backgroundColor: c.color }}
+                        title={c.name}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={draft.accent_color || '#ff7f5c'}
+                      onChange={(e) => handleDraftChange({ accent_color: e.target.value, hero_bg_color: e.target.value, primary_color: e.target.value })}
+                      className="w-7 h-7 rounded-full cursor-pointer border border-gray-300 p-0"
+                      title="Chọn màu tùy ý"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700 block text-[11px]">Màu nền trang</label>
+                    <div className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-2 py-1.5">
+                      <input
+                        type="color"
+                        value={draft.bg_color || '#ffffff'}
+                        onChange={(e) => handleDraftChange({ bg_color: e.target.value })}
+                        className="w-6 h-6 rounded cursor-pointer border-0 p-0"
+                      />
+                      <span className="text-[10px] font-mono text-gray-500">{draft.bg_color || '#ffffff'}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700 block text-[11px]">Màu chữ trang</label>
+                    <div className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-2 py-1.5">
+                      <input
+                        type="color"
+                        value={draft.text_color || '#111827'}
+                        onChange={(e) => handleDraftChange({ text_color: e.target.value })}
+                        className="w-6 h-6 rounded cursor-pointer border-0 p-0"
+                      />
+                      <span className="text-[10px] font-mono text-gray-500">{draft.text_color || '#111827'}</span>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700 block text-[11px]">Màu chữ Hero</label>
+                    <div className="flex items-center gap-1.5 rounded-xl border border-gray-200 px-2 py-1.5">
+                      <input
+                        type="color"
+                        value={draft.hero_text_color || '#ffffff'}
+                        onChange={(e) => handleDraftChange({ hero_text_color: e.target.value })}
+                        className="w-6 h-6 rounded cursor-pointer border-0 p-0"
+                      />
+                      <span className="text-[10px] font-mono text-gray-500">{draft.hero_text_color || '#ffffff'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Cột Cam kết dịch vụ</label>
+                    <div className="flex gap-1">
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => handleDraftChange({ policies_cols: n })}
+                          className={`flex-1 py-1.5 rounded-lg font-bold border cursor-pointer ${
+                            Number(draft.policies_cols || 4) === n
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          {n} cột
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Cột Sản phẩm / hàng</label>
+                    <div className="flex gap-1">
+                      {[2, 3, 4].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => handleDraftChange({ products_cols: n })}
+                          className={`flex-1 py-1.5 rounded-lg font-bold border cursor-pointer ${
+                            Number(draft.products_cols || 4) === n
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          {n} cột
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onResetTheme?.();
+                      setEditingId(null);
+                    }}
+                    className="w-full py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer transition"
+                  >
+                    ↺ Khôi phục giao diện &amp; bố cục mặc định
+                  </button>
+                </div>
+              </>
+            )}
+
             {editingId === 'hero' && (
               <>
                 <div className="space-y-1">
@@ -344,23 +540,64 @@ export default function InlineEditorOverlay({
                     />
                   </div>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Màu nền Hero</label>
+                    <input
+                      type="color"
+                      value={draft.hero_bg_color || '#ff7f5c'}
+                      onChange={(e) => handleDraftChange({ hero_bg_color: e.target.value })}
+                      className="w-full h-9 rounded-xl border border-gray-200 cursor-pointer p-1"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Màu chữ Hero</label>
+                    <input
+                      type="color"
+                      value={draft.hero_text_color || '#ffffff'}
+                      onChange={(e) => handleDraftChange({ hero_text_color: e.target.value })}
+                      className="w-full h-9 rounded-xl border border-gray-200 cursor-pointer p-1"
+                    />
+                  </div>
+                </div>
               </>
             )}
 
             {(editingId === 'products' || editingId === 'category_products') && (
-              <div className="space-y-1">
-                <label className="font-bold text-gray-700">Số sản phẩm mỗi danh mục (1-20)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={draft.products_per_cat}
-                  onChange={(e) => {
-                    const val = Math.max(1, Math.min(20, Number(e.target.value) || 4));
-                    handleDraftChange({ products_per_cat: val, products_per_category: val });
-                  }}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
-                />
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Số sản phẩm mỗi danh mục (1-20)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={draft.products_per_cat}
+                    onChange={(e) => {
+                      const val = Math.max(1, Math.min(20, Number(e.target.value) || 4));
+                      handleDraftChange({ products_per_cat: val, products_per_category: val });
+                    }}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Số cột hiển thị trên mỗi hàng</label>
+                  <div className="flex gap-1.5">
+                    {[2, 3, 4].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleDraftChange({ products_cols: n })}
+                        className={`flex-1 py-2 rounded-xl font-bold border cursor-pointer transition ${
+                          Number(draft.products_cols || 4) === n
+                            ? 'bg-violet-600 text-white border-violet-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {n} cột
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
 
@@ -378,7 +615,7 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['hero', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {!['theme', 'hero', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>

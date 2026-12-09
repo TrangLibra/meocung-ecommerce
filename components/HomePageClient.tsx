@@ -35,6 +35,15 @@ export default function HomePageClient({
   const [dragOverSecId, setDragOverSecId] = useState<string | null>(null);
   const [requestEditSecId, setRequestEditSecId] = useState<string | null>(null);
   const [inlineSaveSignal, setInlineSaveSignal] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [historyStack, setHistoryStack] = useState<any[]>([]);
+  const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    const col = homeCfg?.accent_color || homeCfg?.primary_color;
+    if (col && typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--primary', col);
+    }
+  }, [homeCfg?.accent_color, homeCfg?.primary_color]);
 
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
@@ -115,6 +124,33 @@ export default function HomePageClient({
     { title: 'Giao hàng hoả tốc', subtitle: 'Nhanh chóng trong 2h tại HCM', bgColor: '#E4E7FF', icon: '🚀', href: '/chinh-sach#giao-hang' },
   ];
   const policies = Array.isArray(homeCfg?.policies) && homeCfg.policies.length === 4 ? homeCfg.policies : defaultPolicies;
+
+  const policiesCols = Number(homeCfg?.policies_cols || 4);
+  const policiesGridClass =
+    policiesCols === 2
+      ? 'grid grid-cols-1 sm:grid-cols-2 gap-4'
+      : policiesCols === 3
+      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
+      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
+
+  const productsCols = Number(homeCfg?.products_cols || 4);
+  const productsGridClass =
+    productsCols === 2
+      ? 'grid grid-cols-2 gap-4 sm:gap-5'
+      : productsCols === 3
+      ? 'grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5'
+      : 'grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5';
+
+  const orderedCategories = React.useMemo(() => {
+    const order = Array.isArray(homeCfg?.category_order) ? homeCfg.category_order : null;
+    if (!order || order.length === 0) return CATEGORIES;
+    const map = new Map(CATEGORIES.map((c) => [c.slug, c]));
+    const sorted = order.map((slug: string) => map.get(slug)).filter(Boolean) as typeof CATEGORIES;
+    for (const c of CATEGORIES) {
+      if (!sorted.some((s) => s.slug === c.slug)) sorted.push(c);
+    }
+    return sorted;
+  }, [homeCfg?.category_order]);
 
   const [inPreview, setInPreview] = useState(false);
 
@@ -267,33 +303,50 @@ export default function HomePageClient({
       return (
         <section key={`sec-policies-${idx}`} className="space-y-3">
           {visualEditOn && (
-            <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
-              <span className="px-2.5 py-1 text-violet-700">▤ LAYOUT</span>
-              <button
-                type="button"
-                onClick={() => setPolicyEditMode('content')}
-                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
-                  policyEditMode === 'content'
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                EDIT CONTENT
-              </button>
-              <button
-                type="button"
-                onClick={() => setPolicyEditMode('columns')}
-                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
-                  policyEditMode === 'columns'
-                    ? 'bg-violet-600 text-white shadow-xs'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                EDIT COLUMNS (Kéo thả cột)
-              </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
+                <span className="px-2.5 py-1 text-violet-700">▤ LAYOUT</span>
+                <button
+                  type="button"
+                  onClick={() => setPolicyEditMode('content')}
+                  className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                    policyEditMode === 'content'
+                      ? 'bg-violet-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  EDIT CONTENT
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPolicyEditMode('columns')}
+                  className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                    policyEditMode === 'columns'
+                      ? 'bg-violet-600 text-white shadow-xs'
+                      : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  EDIT COLUMNS (Đổi chỗ cột)
+                </button>
+              </div>
+              <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
+                <span className="px-2 text-gray-500">Số cột:</span>
+                {[2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => persistHomePatch({ policies_cols: n })}
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition ${
+                      policiesCols === n ? 'bg-violet-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {n} cột
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className={policiesGridClass}>
             {policies.map((policy: any, index: number) => {
               if (visualEditOn) {
                 const isColMode = policyEditMode === 'columns';
@@ -335,12 +388,51 @@ export default function HomePageClient({
                     style={{ backgroundColor: isOverCol ? '#ede9fe' : policy.bgColor }}
                   >
                     {isColMode && (
-                      <span
-                        className="absolute -top-2.5 left-3 px-2 py-0.5 rounded-md bg-white border border-violet-300 text-violet-700 text-[10px] font-black shadow-xs select-none"
-                        title="Cầm kéo thả sang cột khác"
-                      >
-                        ✥ Kéo cột {index + 1}
-                      </span>
+                      <div className="absolute -top-3 left-2 right-2 flex items-center justify-between gap-1 z-20">
+                        <span
+                          className="px-2 py-0.5 rounded-md bg-white border border-violet-300 text-violet-700 text-[10px] font-black shadow-xs select-none"
+                          title="Cầm kéo thả sang cột khác"
+                        >
+                          ✥ Cột {index + 1}
+                        </span>
+                        <div className="inline-flex items-center gap-0.5 bg-white border border-violet-300 rounded-md px-1 py-0.5 shadow-xs">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              reorderPolicies(index, index - 1);
+                            }}
+                            className="px-1 text-[10px] font-black text-violet-700 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                            title="Đổi sang trái"
+                          >
+                            ←
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === policies.length - 1}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              reorderPolicies(index, index + 1);
+                            }}
+                            className="px-1 text-[10px] font-black text-violet-700 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                            title="Đổi sang phải"
+                          >
+                            →
+                          </button>
+                          <input
+                            type="color"
+                            value={policy?.bgColor || '#FAF7CA'}
+                            onChange={(e) => {
+                              const next = policies.map((p: any, i: number) => (i === index ? { ...p, bgColor: e.target.value } : p));
+                              persistHomePatch({ policies: next });
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-4 h-4 rounded cursor-pointer border-0 bg-transparent p-0"
+                            title="Đổi màu nền cột này"
+                          />
+                        </div>
+                      </div>
                     )}
                     <div className="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">
                       {policy.icon}
@@ -502,8 +594,72 @@ export default function HomePageClient({
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {CATEGORIES.map((cat) => {
+            {orderedCategories.map((cat, catIdx) => {
               const catCount = products.filter((p) => (p.categorySlug || (p as any).category) === cat.slug).length;
+              const swapCat = (from: number, to: number) => {
+                if (from === to || from < 0 || to < 0 || to >= orderedCategories.length) return;
+                const slugs = orderedCategories.map((c) => c.slug);
+                const [moved] = slugs.splice(from, 1);
+                slugs.splice(to, 0, moved);
+                persistHomePatch({ category_order: slugs });
+              };
+              if (visualEditOn) {
+                return (
+                  <div
+                    key={cat.slug}
+                    draggable
+                    onDragStart={(e) => {
+                      e.stopPropagation();
+                      setDraggedCatIdx(catIdx);
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (draggedCatIdx !== null) swapCat(draggedCatIdx, catIdx);
+                      setDraggedCatIdx(null);
+                    }}
+                    className="relative group p-4 rounded-2xl border-2 border-dashed border-violet-300 bg-white cursor-grab active:cursor-grabbing flex items-center gap-3.5"
+                  >
+                    <div className="absolute -top-2.5 right-2 inline-flex items-center gap-0.5 rounded-md bg-white border border-violet-300 px-1 py-0.5 text-[10px] font-black text-violet-700 shadow-xs">
+                      <button
+                        type="button"
+                        disabled={catIdx === 0}
+                        onClick={() => swapCat(catIdx, catIdx - 1)}
+                        className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang trái"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={catIdx === orderedCategories.length - 1}
+                        onClick={() => swapCat(catIdx, catIdx + 1)}
+                        className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang phải"
+                      >
+                        →
+                      </button>
+                    </div>
+                    <div
+                      className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 shadow-sm"
+                      style={{ backgroundColor: `${accent}18` }}
+                    >
+                      <span>{cat.icon}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-bold text-gray-900 text-sm leading-snug truncate">{cat.name}</h3>
+                      <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-1">{cat.desc}</p>
+                      <span className="inline-block text-[10px] font-bold mt-1" style={{ color: accent }}>
+                        {catCount > 0 ? `${catCount} sản phẩm →` : 'Khám phá →'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              }
               return (
                 <a
                   key={cat.slug}
@@ -578,7 +734,7 @@ export default function HomePageClient({
                 </div>
 
                 {catItems.length > 0 ? (
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                  <div className={productsGridClass}>
                     {catItems.map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}
@@ -761,9 +917,12 @@ export default function HomePageClient({
     return null;
   };
 
-  const persistHomePatch = (patch: Record<string, any>) => {
+  const persistHomePatch = (patch: Record<string, any>, recordHistory = true) => {
     setInlineSaveSignal('saving');
     setHomeCfg((prev: any) => {
+      if (recordHistory) {
+        setHistoryStack((h) => [...h.slice(-24), prev]);
+      }
       const updated = { ...prev, ...patch };
       fetch('/api/admin/site-settings', {
         method: 'PUT',
@@ -776,6 +935,42 @@ export default function HomePageClient({
         })
         .catch(() => setInlineSaveSignal('idle'));
       return updated;
+    });
+  };
+
+  const handleUndo = () => {
+    setHistoryStack((h) => {
+      if (h.length === 0) return h;
+      const previousCfg = h[h.length - 1];
+      setInlineSaveSignal('saving');
+      setHomeCfg(previousCfg);
+      fetch('/api/admin/site-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pages_config: { home: previousCfg } }),
+      })
+        .then(() => {
+          setInlineSaveSignal('saved');
+          setTimeout(() => setInlineSaveSignal('idle'), 2000);
+        })
+        .catch(() => setInlineSaveSignal('idle'));
+      return h.slice(0, -1);
+    });
+  };
+
+  const handleResetTheme = () => {
+    persistHomePatch({
+      font_family: 'inherit',
+      bg_color: '#ffffff',
+      text_color: '',
+      accent_color: '#ff7f5c',
+      hero_bg_color: '#ff7f5c',
+      hero_text_color: '#ffffff',
+      policies_cols: 4,
+      products_cols: 4,
+      policies: defaultPolicies,
+      sections: defaultSections,
+      category_order: CATEGORIES.map((c) => c.slug),
     });
   };
 
@@ -886,10 +1081,24 @@ export default function HomePageClient({
         sections={sections}
         externalEditId={requestEditSecId}
         externalSaveState={inlineSaveSignal}
+        canUndo={historyStack.length > 0}
+        undoCount={historyStack.length}
+        onUndo={handleUndo}
+        onResetTheme={handleResetTheme}
         onClearExternalEdit={() => setRequestEditSecId(null)}
         onEditModeChange={(active) => setVisualEditOn(active)}
-        onUpdateCfg={(patch) => setHomeCfg((prev: any) => ({ ...prev, ...patch }))}
-        onUpdateSections={(next) => setHomeCfg((prev: any) => ({ ...prev, sections: next }))}
+        onUpdateCfg={(patch) => {
+          setHomeCfg((prev: any) => {
+            setHistoryStack((h) => [...h.slice(-24), prev]);
+            return { ...prev, ...patch };
+          });
+        }}
+        onUpdateSections={(next) => {
+          setHomeCfg((prev: any) => {
+            setHistoryStack((h) => [...h.slice(-24), prev]);
+            return { ...prev, sections: next };
+          });
+        }}
       />
     </div>
   );
