@@ -561,6 +561,12 @@ export default function HomePageClient({
 
     if (sec.id === 'vendors') {
       if (!orderedVendors || orderedVendors.length === 0) return null;
+      const vendorsTitle = homeCfg?.vendors_title || '🏬 Gian Hàng Nổi Bật';
+      const vendorsBadge = homeCfg?.vendors_badge !== undefined ? homeCfg.vendors_badge : 'Chính hãng';
+      const vendorsShowAll = homeCfg?.vendors_show_all !== false;
+      const vendorsLimit = Number(homeCfg?.vendors_limit || 6);
+      const vendorsLayout = homeCfg?.vendors_layout || 'scroll';
+      const displayedVendors = vendorsShowAll ? orderedVendors : orderedVendors.slice(0, vendorsLimit);
       const swapVendor = (from: number, to: number) => {
         if (from === to || from < 0 || to < 0 || to >= orderedVendors.length) return;
         const ids = orderedVendors.map((v: any) => String(v.id));
@@ -572,25 +578,44 @@ export default function HomePageClient({
         <section key={`sec-vendors-${idx}`} className="bg-white rounded-3xl border border-gray-100 p-4 sm:p-5 shadow-sm space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-black text-gray-900 flex items-center gap-1.5">
-                <span>🏬 Gian Hàng Nổi Bật</span>
+              <h2
+                contentEditable={visualEditOn}
+                suppressContentEditableWarning
+                onBlur={(e) => {
+                  if (!visualEditOn) return;
+                  const val = (e.currentTarget.textContent || '').trim();
+                  if (val && val !== vendorsTitle) persistHomePatch({ vendors_title: val });
+                }}
+                className={`text-base sm:text-lg font-black text-gray-900 flex items-center gap-1.5 ${
+                  visualEditOn ? 'outline-none border border-dashed border-violet-300 rounded-lg px-2 py-0.5 cursor-text' : ''
+                }`}
+              >
+                {vendorsTitle}
               </h2>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-[10px] font-bold border border-orange-200">
-                Chính hãng
-              </span>
+              {vendorsBadge && (
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-[#ff7f5c] text-[10px] font-bold border border-orange-200">
+                  {vendorsBadge}
+                </span>
+              )}
             </div>
             <Link
               href="/shop"
               className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-bold hover:underline transition shrink-0"
               style={{ color: accent }}
             >
-              <span>Xem tất cả</span>
+              <span>Xem tất cả ({orderedVendors.length})</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 pt-2 scrollbar-none snap-x snap-mandatory">
-            {orderedVendors.map((v: any, vIdx: number) => {
+          <div
+            className={
+              vendorsLayout === 'grid'
+                ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-3 pt-2'
+                : 'flex items-stretch gap-3 overflow-x-auto pb-1.5 pt-2 scrollbar-none snap-x snap-mandatory'
+            }
+          >
+            {displayedVendors.map((v: any, vIdx: number) => {
               const isOverV = dragOverVendorIdx === vIdx && draggedVendorIdx !== vIdx;
               return (
                 <div
@@ -619,7 +644,9 @@ export default function HomePageClient({
                     setDraggedVendorIdx(null);
                     setDragOverVendorIdx(null);
                   }}
-                  className={`relative snap-start shrink-0 w-36 sm:w-40 rounded-2xl transition-all ${
+                  className={`relative rounded-2xl transition-all ${
+                    vendorsLayout === 'grid' ? 'w-full' : 'snap-start shrink-0 w-36 sm:w-40'
+                  } ${
                     visualEditOn
                       ? isOverV
                         ? 'ring-2 ring-violet-600 scale-[1.02] cursor-grabbing'
