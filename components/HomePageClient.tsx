@@ -532,7 +532,7 @@ export default function HomePageClient({
     }
 
     if (sec.id === 'category_products') {
-      const perCat = Number(homeCfg?.products_per_category || 4);
+      const perCat = Number(homeCfg?.products_per_cat || homeCfg?.products_per_category || 4);
       const hideEmpty = Boolean(homeCfg?.hide_empty_categories);
       return (
         <section key={`sec-cat-products-${idx}`} className="space-y-8">
@@ -738,7 +738,7 @@ export default function HomePageClient({
                       🎁 Ưu đãi dành cho Sen mới
                     </span>
                     <h3 className="text-lg sm:text-2xl font-black">
-                      Săn Deal Hạt, Pate &amp; Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!
+                      {homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!'}
                     </h3>
                     <p className="text-xs sm:text-sm opacity-90">
                       Áp dụng đồng thời Voucher Sàn + Voucher Shop + Freeship ngay trong giỏ hàng.
