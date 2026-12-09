@@ -888,10 +888,42 @@ export default function HomePageClient({
     if (sec.id === 'category_products') {
       const perCat = Number(homeCfg?.products_per_cat || homeCfg?.products_per_category || 4);
       const hideEmpty = Boolean(homeCfg?.hide_empty_categories);
+      const hiddenCats: string[] = Array.isArray(homeCfg?.hidden_categories) ? homeCfg.hidden_categories : [];
       const prodOrderMap: Record<string, string[]> = homeCfg?.product_order || {};
+      const toggleCatVisibility = (slug: string) => {
+        const exists = hiddenCats.includes(slug);
+        const nextHidden = exists ? hiddenCats.filter((s) => s !== slug) : [...hiddenCats, slug];
+        persistHomePatch({ hidden_categories: nextHidden });
+      };
       return (
-        <section key={`sec-cat-products-${idx}`} className="space-y-8">
+        <section key={`sec-cat-products-${idx}`} className="space-y-6">
+          {visualEditOn && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-violet-200 bg-white px-3 py-2 shadow-sm text-[11px] font-bold">
+              <span className="text-violet-700 mr-1">👁️ Chọn danh mục hiển thị:</span>
+              {orderedCategories.map((cat) => {
+                const isHidden = hiddenCats.includes(cat.slug);
+                return (
+                  <button
+                    key={cat.slug}
+                    type="button"
+                    onClick={() => toggleCatVisibility(cat.slug)}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border transition cursor-pointer ${
+                      isHidden
+                        ? 'bg-gray-100 text-gray-400 border-gray-200 line-through hover:bg-gray-200'
+                        : 'bg-violet-50 text-violet-700 border-violet-300 hover:bg-violet-100'
+                    }`}
+                    title={isHidden ? `Bấm để hiện danh mục ${cat.name}` : `Bấm để ẩn danh mục ${cat.name}`}
+                  >
+                    <span>{cat.icon}</span>
+                    <span>{cat.name}</span>
+                    <span>{isHidden ? '➕' : '✓'}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {orderedCategories.map((cat) => {
+            if (hiddenCats.includes(cat.slug)) return null;
             const rawCatItems = products.filter((p) => (p.categorySlug || (p as any).category) === cat.slug);
             const savedOrder = Array.isArray(prodOrderMap[cat.slug]) ? prodOrderMap[cat.slug].map(String) : null;
             let orderedCatItems = rawCatItems;
@@ -1259,6 +1291,7 @@ export default function HomePageClient({
       policies: defaultPolicies,
       sections: defaultSections,
       category_order: CATEGORIES.map((c) => c.slug),
+      hidden_categories: [],
     });
   };
 
