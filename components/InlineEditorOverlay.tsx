@@ -105,7 +105,7 @@ export default function InlineEditorOverlay({
       hero_subtitle: homeCfg?.hero_subtitle || activeBanner?.subtitle || '',
       hero_btn_text: homeCfg?.hero_btn_text || activeBanner?.buttonText || 'Khám phá sản phẩm',
       hero_btn_link: homeCfg?.hero_btn_link || activeBanner?.buttonLink || '/products',
-      products_per_cat: homeCfg?.products_per_cat ?? 4,
+      products_per_cat: homeCfg?.products_per_cat ?? homeCfg?.products_per_category ?? 4,
       blog_count: homeCfg?.blog_count ?? 4,
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
@@ -258,7 +258,7 @@ export default function InlineEditorOverlay({
 
       {/* 2. Right-Side Slide-Over Drawer (ApostropheCMS Edit Hero / Block Drawer) */}
       {editingId && (
-        <div className="fixed top-4 right-4 bottom-4 z-50 w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col text-gray-900 overflow-hidden">
+        <div className="fixed top-4 right-4 bottom-4 z-[60] w-full max-w-md bg-white border border-gray-200 rounded-2xl shadow-2xl flex flex-col text-gray-900 overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between bg-gray-50/70">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-violet-600">Edit Block</span>
@@ -355,7 +355,10 @@ export default function InlineEditorOverlay({
                   min={1}
                   max={20}
                   value={draft.products_per_cat}
-                  onChange={(e) => handleDraftChange({ products_per_cat: Number(e.target.value) || 4 })}
+                  onChange={(e) => {
+                    const val = Math.max(1, Math.min(20, Number(e.target.value) || 4));
+                    handleDraftChange({ products_per_cat: val, products_per_category: val });
+                  }}
                   className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
                 />
               </div>
