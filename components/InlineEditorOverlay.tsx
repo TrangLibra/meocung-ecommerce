@@ -94,7 +94,8 @@ export default function InlineEditorOverlay({
 
   useEffect(() => {
     onEditModeChange?.(canEdit && editMode);
-  }, [canEdit, editMode, onEditModeChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, editMode]);
 
   const openQuickEdit = (id: string) => {
     setEditingId(id);

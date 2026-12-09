@@ -74,11 +74,11 @@ export default function HomePageClient({
   }, []);
 
   const activeBanner = {
-    badge: homeCfg?.hero_badge || initialBanner.badge,
-    title: homeCfg?.hero_title || initialBanner.title,
-    subtitle: homeCfg?.hero_subtitle || initialBanner.subtitle,
-    buttonText: homeCfg?.hero_btn_text || initialBanner.buttonText,
-    buttonLink: homeCfg?.hero_btn_link || initialBanner.buttonLink,
+    badge: homeCfg?.hero_badge || initialBanner?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
+    title: homeCfg?.hero_title || initialBanner?.title || 'Thức Ăn & Cẩm Nang Chăm Sóc Mèo Cưng',
+    subtitle: homeCfg?.hero_subtitle || initialBanner?.subtitle || '',
+    buttonText: homeCfg?.hero_btn_text || initialBanner?.buttonText || 'Mua sắm ngay',
+    buttonLink: homeCfg?.hero_btn_link || initialBanner?.buttonLink || '/products',
     hotline,
   };
 
@@ -381,9 +381,9 @@ export default function HomePageClient({
               return (
                 <Link
                   key={index}
-                  href={policy.href}
+                  href={policy?.href || defaultPolicies[index]?.href || '/chinh-sach'}
                   className="flex items-center gap-4 rounded-2xl border border-black/5 p-4 sm:p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-md cursor-pointer"
-                  style={{ backgroundColor: policy.bgColor }}
+                  style={{ backgroundColor: policy?.bgColor || defaultPolicies[index]?.bgColor || '#FAF7CA' }}
                 >
                   <div className="w-12 h-12 rounded-xl bg-white/90 flex items-center justify-center text-2xl shadow-sm shrink-0">
                     {policy.icon}
