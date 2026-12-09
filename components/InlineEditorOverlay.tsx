@@ -48,6 +48,8 @@ const COLOR_PRESETS = [
 
 const SECTION_LABELS: Record<string, string> = {
   theme: 'Giao diện, Font & Màu sắc',
+  header_nav: 'Header & Thanh Navbar',
+  footer: 'Chân trang (Footer)',
   hero: 'Hero & Banner',
   policies: 'Cam kết dịch vụ',
   vendors: 'Gian hàng đối tác',
@@ -82,6 +84,7 @@ export default function InlineEditorOverlay({
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showHiddenMenu, setShowHiddenMenu] = useState<boolean>(false);
+  const [siteDraft, setSiteDraft] = useState<Record<string, any>>({});
 
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
@@ -131,6 +134,40 @@ export default function InlineEditorOverlay({
 
   const openQuickEdit = (id: string) => {
     setEditingId(id);
+    if (id === 'header_nav' || id === 'footer') {
+      fetch('/api/admin/site-settings', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const s = data?.settings || {};
+          setSiteDraft({
+            site_name: s.site_name || 'Mèo Cưng',
+            tagline: s.tagline || 'Thức ăn & Cẩm nang mèo',
+            logo_emoji: s.logo_emoji || '🐱',
+            top_notice: s.top_notice || 'Mèo Cưng - Hệ thống phân phối thức ăn & cẩm nang chăm sóc mèo hàng đầu TP.HCM • Giao hàng hỏa tốc 2H!',
+            hotline: s.hotline || '0382 542 737',
+            shipping_badge: s.shipping_badge || 'Giao nhanh 2h tại TP.HCM',
+            navbar_links: Array.isArray(s.navbar_links) && s.navbar_links.length > 0
+              ? s.navbar_links
+              : [
+                  { label: 'Danh mục sản phẩm', href: '/products' },
+                  { label: 'Trang chủ', href: '/' },
+                  { label: 'Thức ăn hạt', href: '/collections/thuc-an-hat' },
+                  { label: 'Pate cho mèo', href: '/collections/pate-cho-meo' },
+                  { label: 'Cát vệ sinh', href: '/collections/cat-ve-sinh' },
+                  { label: 'Cẩm nang nuôi mèo', href: '/tin-tuc' },
+                ],
+            footer_about: s.footer_about || 'Mèo Cưng - Địa chỉ tin cậy chuyên cung cấp thức ăn hạt, pate dinh dưỡng, cát vệ sinh và cẩm nang nuôi dưỡng thú cưng hàng đầu tại TP. Hồ Chí Minh.',
+            address: s.address || 'Quận 1, TP. Hồ Chí Minh, Việt Nam',
+            footer_copyright: s.footer_copyright || 'Bản quyền thuộc về Mèo Cưng Storefront.',
+            footer_col2_title: s.pages_config?.footer?.col2_title || 'Danh Mục Nổi Bật',
+            footer_col3_title: s.pages_config?.footer?.col3_title || 'Chính Sách & Hỗ Trợ',
+            footer_col4_title: s.pages_config?.footer?.col4_title || 'Kết Nối Với Mèo Cưng',
+            footer_col4_desc: s.pages_config?.footer?.col4_desc || 'Đăng ký nhận thông tin khuyến mãi và bí quyết chăm sóc hoàng thượng khỏe mạnh!',
+          });
+        })
+        .catch(() => {});
+      return;
+    }
     setDraft({
       hero_badge: homeCfg?.hero_badge || activeBanner?.badge || '🐾 Mèo Cưng Pet Shop TP.HCM',
       hero_title: homeCfg?.hero_title || activeBanner?.title || 'Thức Ăn & Cẩm Nang Chăm Sóc Mèo Cưng Hoàn Hảo',
@@ -215,7 +252,77 @@ export default function InlineEditorOverlay({
     onUpdateCfg(patch);
   };
 
+  const handleSiteDraftChange = (patch: Record<string, any>) => {
+    const next = { ...siteDraft, ...patch };
+    setSiteDraft(next);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('meocung-site-update', {
+          detail: {
+            site_name: next.site_name,
+            tagline: next.tagline,
+            logo_emoji: next.logo_emoji,
+            top_notice: next.top_notice,
+            hotline: next.hotline,
+            shipping_badge: next.shipping_badge,
+            navbar_links: next.navbar_links,
+            footer_about: next.footer_about,
+            address: next.address,
+            footer_copyright: next.footer_copyright,
+            pages_config: {
+              footer: {
+                col2_title: next.footer_col2_title,
+                col3_title: next.footer_col3_title,
+                col4_title: next.footer_col4_title,
+                col4_desc: next.footer_col4_desc,
+              },
+            },
+          },
+        })
+      );
+    }
+  };
+
   const saveQuickEdit = async () => {
+    if (editingId === 'header_nav' || editingId === 'footer') {
+      setSaveState('saving');
+      setSaveError(null);
+      try {
+        const res = await fetch('/api/admin/site-settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            site_name: siteDraft.site_name,
+            tagline: siteDraft.tagline,
+            logo_emoji: siteDraft.logo_emoji,
+            top_notice: siteDraft.top_notice,
+            hotline: siteDraft.hotline,
+            shipping_badge: siteDraft.shipping_badge,
+            navbar_links: siteDraft.navbar_links,
+            footer_about: siteDraft.footer_about,
+            address: siteDraft.address,
+            footer_copyright: siteDraft.footer_copyright,
+            pages_config: {
+              home: homeCfg,
+              footer: {
+                col2_title: siteDraft.footer_col2_title,
+                col3_title: siteDraft.footer_col3_title,
+                col4_title: siteDraft.footer_col4_title,
+                col4_desc: siteDraft.footer_col4_desc,
+              },
+            },
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        setSaveState('saved');
+        setTimeout(() => setSaveState('idle'), 2500);
+        setEditingId(null);
+      } catch (err: any) {
+        setSaveState('error');
+        setSaveError(err?.message || 'Không thể lưu Header/Footer');
+      }
+      return;
+    }
     const nextHomeCfg = { ...homeCfg, ...draft };
     onUpdateCfg(draft);
     await persistHomeConfig(nextHomeCfg);
@@ -279,6 +386,22 @@ export default function InlineEditorOverlay({
                 title="Đổi font chữ, màu chữ, màu nền, số cột"
               >
                 🎨 Giao diện
+              </button>
+              <button
+                type="button"
+                onClick={() => openQuickEdit('header_nav')}
+                className="px-2.5 py-1 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-[11px] cursor-pointer transition border border-sky-200"
+                title="Chỉnh Header, Logo, Top Notice và các mục Navbar"
+              >
+                🧭 Header/Nav
+              </button>
+              <button
+                type="button"
+                onClick={() => openQuickEdit('footer')}
+                className="px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-[11px] cursor-pointer transition border border-emerald-200"
+                title="Chỉnh chân trang Footer"
+              >
+                🦶 Footer
               </button>
               <button
                 type="button"
@@ -364,6 +487,221 @@ export default function InlineEditorOverlay({
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+            {editingId === 'header_nav' && (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Thông báo trên cùng (Top Notice)</label>
+                  <input
+                    type="text"
+                    value={siteDraft.top_notice || ''}
+                    onChange={(e) => handleSiteDraftChange({ top_notice: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="col-span-2 space-y-1">
+                    <label className="font-bold text-gray-700">Tên thương hiệu</label>
+                    <input
+                      type="text"
+                      value={siteDraft.site_name || ''}
+                      onChange={(e) => handleSiteDraftChange({ site_name: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 font-bold outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Icon Logo</label>
+                    <input
+                      type="text"
+                      value={siteDraft.logo_emoji || ''}
+                      onChange={(e) => handleSiteDraftChange({ logo_emoji: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-center outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Khẩu hiệu dưới logo (Tagline)</label>
+                  <input
+                    type="text"
+                    value={siteDraft.tagline || ''}
+                    onChange={(e) => handleSiteDraftChange({ tagline: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Hotline</label>
+                    <input
+                      type="text"
+                      value={siteDraft.hotline || ''}
+                      onChange={(e) => handleSiteDraftChange({ hotline: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Nhãn giao hàng Navbar</label>
+                    <input
+                      type="text"
+                      value={siteDraft.shipping_badge || ''}
+                      onChange={(e) => handleSiteDraftChange({ shipping_badge: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <label className="font-bold text-gray-700">Các mục trên thanh Navbar</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const links = Array.isArray(siteDraft.navbar_links) ? siteDraft.navbar_links : [];
+                        handleSiteDraftChange({ navbar_links: [...links, { label: 'Mục mới', href: '/products' }] });
+                      }}
+                      className="px-2 py-1 rounded-lg bg-violet-100 text-violet-700 font-bold text-[11px] hover:bg-violet-200 cursor-pointer"
+                    >
+                      ➕ Thêm mục
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {(Array.isArray(siteDraft.navbar_links) ? siteDraft.navbar_links : []).map((item: any, idx: number, arr: any[]) => (
+                      <div key={idx} className="flex items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 p-2">
+                        <div className="flex-1 grid grid-cols-2 gap-1.5">
+                          <input
+                            type="text"
+                            value={item.label || ''}
+                            placeholder="Tên hiển thị"
+                            onChange={(e) => {
+                              const next = arr.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x));
+                              handleSiteDraftChange({ navbar_links: next });
+                            }}
+                            className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-bold outline-none focus:border-violet-500"
+                          />
+                          <input
+                            type="text"
+                            value={item.href || ''}
+                            placeholder="/duong-dan"
+                            onChange={(e) => {
+                              const next = arr.map((x, i) => (i === idx ? { ...x, href: e.target.value } : x));
+                              handleSiteDraftChange({ navbar_links: next });
+                            }}
+                            className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px] font-mono outline-none focus:border-violet-500"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            const next = [...arr];
+                            const [m] = next.splice(idx, 1);
+                            next.splice(idx - 1, 0, m);
+                            handleSiteDraftChange({ navbar_links: next });
+                          }}
+                          className="px-1.5 py-1 rounded bg-white border border-gray-200 disabled:opacity-30 cursor-pointer"
+                          title="Đẩy lên"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === arr.length - 1}
+                          onClick={() => {
+                            const next = [...arr];
+                            const [m] = next.splice(idx, 1);
+                            next.splice(idx + 1, 0, m);
+                            handleSiteDraftChange({ navbar_links: next });
+                          }}
+                          className="px-1.5 py-1 rounded bg-white border border-gray-200 disabled:opacity-30 cursor-pointer"
+                          title="Đẩy xuống"
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = arr.filter((_, i) => i !== idx);
+                            handleSiteDraftChange({ navbar_links: next });
+                          }}
+                          className="px-1.5 py-1 rounded bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                          title="Xóa"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {editingId === 'footer' && (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Giới thiệu cửa hàng (Cột 1)</label>
+                  <textarea
+                    rows={3}
+                    value={siteDraft.footer_about || ''}
+                    onChange={(e) => handleSiteDraftChange({ footer_about: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Địa chỉ cửa hàng</label>
+                  <input
+                    type="text"
+                    value={siteDraft.address || ''}
+                    onChange={(e) => handleSiteDraftChange({ address: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Tiêu đề Cột 2</label>
+                    <input
+                      type="text"
+                      value={siteDraft.footer_col2_title || ''}
+                      onChange={(e) => handleSiteDraftChange({ footer_col2_title: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Tiêu đề Cột 3</label>
+                    <input
+                      type="text"
+                      value={siteDraft.footer_col3_title || ''}
+                      onChange={(e) => handleSiteDraftChange({ footer_col3_title: e.target.value })}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Tiêu đề Cột 4 (Đăng ký nhận tin)</label>
+                  <input
+                    type="text"
+                    value={siteDraft.footer_col4_title || ''}
+                    onChange={(e) => handleSiteDraftChange({ footer_col4_title: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Mô tả Cột 4</label>
+                  <textarea
+                    rows={2}
+                    value={siteDraft.footer_col4_desc || ''}
+                    onChange={(e) => handleSiteDraftChange({ footer_col4_desc: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Dòng bản quyền (Copyright)</label>
+                  <input
+                    type="text"
+                    value={siteDraft.footer_copyright || ''}
+                    onChange={(e) => handleSiteDraftChange({ footer_copyright: e.target.value })}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 outline-none focus:border-violet-500"
+                  />
+                </div>
+              </div>
+            )}
+
             {editingId === 'theme' && (
               <>
                 <div className="space-y-1.5">
@@ -728,7 +1066,7 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['theme', 'hero', 'banners', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {!['theme', 'header_nav', 'footer', 'hero', 'banners', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>
