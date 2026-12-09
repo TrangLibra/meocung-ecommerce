@@ -162,10 +162,14 @@ export default function InlineEditorOverlay({
     setSaveState('saving');
     setSaveError(null);
     try {
+      const topPrimary = nextHomeCfg?.accent_color || nextHomeCfg?.primary_color;
       const res = await fetch('/api/admin/site-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pages_config: { home: nextHomeCfg } }),
+        body: JSON.stringify({
+          ...(topPrimary ? { primary_color: topPrimary } : {}),
+          pages_config: { home: nextHomeCfg },
+        }),
       });
       if (!res.ok) {
         const errBody = await res.text().catch(() => '');
