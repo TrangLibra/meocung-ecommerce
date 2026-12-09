@@ -143,6 +143,7 @@ export default function InlineEditorOverlay({
       products_per_cat: homeCfg?.products_per_cat ?? homeCfg?.products_per_category ?? 4,
       products_cols: homeCfg?.products_cols ?? 4,
       policies_cols: homeCfg?.policies_cols ?? 4,
+      banners_cols: homeCfg?.banners_cols ?? 2,
       blog_count: homeCfg?.blog_count ?? 4,
       promo_title: homeCfg?.promo_title || 'Săn Deal Hạt, Pate & Phụ Kiện Chính Hãng — Giao Hỏa Tốc 2H!',
     });
@@ -615,7 +616,34 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['theme', 'hero', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {editingId === 'banners' && (
+              <div className="space-y-4">
+                <div className="space-y-1">
+                  <label className="font-bold text-gray-700">Số cột Banner khuyến mãi</label>
+                  <div className="flex gap-1.5">
+                    {[1, 2, 3].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleDraftChange({ banners_cols: n })}
+                        className={`flex-1 py-2 rounded-xl font-bold border cursor-pointer transition ${
+                          Number(draft.banners_cols || 2) === n
+                            ? 'bg-violet-600 text-white border-violet-600'
+                            : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                        }`}
+                      >
+                        {n} cột
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="text-gray-600 leading-relaxed">
+                  Bạn có thể <strong>cầm kéo thả từng card Banner sang trái/phải</strong> hoặc bấm mũi tên <strong>← / →</strong> ngay góc trên mỗi card để đổi vị trí cho nhau!
+                </p>
+              </div>
+            )}
+
+            {!['theme', 'hero', 'banners', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>

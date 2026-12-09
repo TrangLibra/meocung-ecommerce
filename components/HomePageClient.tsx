@@ -37,6 +37,12 @@ export default function HomePageClient({
   const [inlineSaveSignal, setInlineSaveSignal] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [historyStack, setHistoryStack] = useState<any[]>([]);
   const [draggedCatIdx, setDraggedCatIdx] = useState<number | null>(null);
+  const [draggedBannerIdx, setDraggedBannerIdx] = useState<number | null>(null);
+  const [dragOverBannerIdx, setDragOverBannerIdx] = useState<number | null>(null);
+  const [draggedVendorIdx, setDraggedVendorIdx] = useState<number | null>(null);
+  const [dragOverVendorIdx, setDragOverVendorIdx] = useState<number | null>(null);
+  const [draggedProd, setDraggedProd] = useState<{ cat: string; idx: number } | null>(null);
+  const [dragOverProd, setDragOverProd] = useState<{ cat: string; idx: number } | null>(null);
 
   useEffect(() => {
     const col = homeCfg?.accent_color || homeCfg?.primary_color;
@@ -140,6 +146,36 @@ export default function HomePageClient({
       : productsCols === 3
       ? 'grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5'
       : 'grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5';
+
+  const bannersCols = Number(homeCfg?.banners_cols || 2);
+  const bannersGridClass =
+    bannersCols === 1
+      ? 'grid grid-cols-1 gap-4'
+      : bannersCols === 3
+      ? 'grid grid-cols-1 md:grid-cols-3 gap-4'
+      : 'grid grid-cols-1 md:grid-cols-2 gap-4';
+
+  const orderedBanners = React.useMemo(() => {
+    const order = Array.isArray(homeCfg?.banner_order) ? homeCfg.banner_order.map(String) : null;
+    if (!order || order.length === 0) return liveBanners;
+    const map = new Map(liveBanners.map((b: any) => [String(b.id), b]));
+    const sorted = order.map((id: string) => map.get(id)).filter(Boolean);
+    for (const b of liveBanners) {
+      if (!sorted.some((s: any) => String(s.id) === String(b.id))) sorted.push(b);
+    }
+    return sorted;
+  }, [liveBanners, homeCfg?.banner_order]);
+
+  const orderedVendors = React.useMemo(() => {
+    const order = Array.isArray(homeCfg?.vendor_order) ? homeCfg.vendor_order.map(String) : null;
+    if (!order || order.length === 0) return vendors;
+    const map = new Map(vendors.map((v: any) => [String(v.id), v]));
+    const sorted = order.map((id: string) => map.get(id)).filter(Boolean);
+    for (const v of vendors) {
+      if (!sorted.some((s: any) => String(s.id) === String(v.id))) sorted.push(v);
+    }
+    return sorted;
+  }, [vendors, homeCfg?.vendor_order]);
 
   const orderedCategories = React.useMemo(() => {
     const order = Array.isArray(homeCfg?.category_order) ? homeCfg.category_order : null;
@@ -493,7 +529,14 @@ export default function HomePageClient({
     }
 
     if (sec.id === 'vendors') {
-      if (!vendors || vendors.length === 0) return null;
+      if (!orderedVendors || orderedVendors.length === 0) return null;
+      const swapVendor = (from: number, to: number) => {
+        if (from === to || from < 0 || to < 0 || to >= orderedVendors.length) return;
+        const ids = orderedVendors.map((v: any) => String(v.id));
+        const [moved] = ids.splice(from, 1);
+        ids.splice(to, 0, moved);
+        persistHomePatch({ vendor_order: ids });
+      };
       return (
         <section key={`sec-vendors-${idx}`} className="bg-white rounded-3xl border border-gray-100 p-4 sm:p-5 shadow-sm space-y-3.5">
           <div className="flex items-center justify-between gap-2">
@@ -515,59 +558,214 @@ export default function HomePageClient({
             </Link>
           </div>
 
-          <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 scrollbar-none snap-x snap-mandatory">
-            {vendors.map((v: any) => (
-              <Link
-                key={v.id}
-                href={`/shop/${v.handle || v.id}`}
-                className="group snap-start shrink-0 w-36 sm:w-40 p-3 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-[#ff7f5c]/40 hover:shadow-md transition-all flex flex-col items-center text-center gap-2"
-              >
-                <div className="w-14 h-14 rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm shrink-0">
-                  <img
-                    src={v.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
-                    alt={v.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
+          <div className="flex items-stretch gap-3 overflow-x-auto pb-1.5 pt-2 scrollbar-none snap-x snap-mandatory">
+            {orderedVendors.map((v: any, vIdx: number) => {
+              const isOverV = dragOverVendorIdx === vIdx && draggedVendorIdx !== vIdx;
+              return (
+                <div
+                  key={v.id}
+                  draggable={visualEditOn}
+                  onDragStart={(e) => {
+                    if (!visualEditOn) return;
+                    e.stopPropagation();
+                    setDraggedVendorIdx(vIdx);
+                  }}
+                  onDragOver={(e) => {
+                    if (!visualEditOn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (dragOverVendorIdx !== vIdx) setDragOverVendorIdx(vIdx);
+                  }}
+                  onDrop={(e) => {
+                    if (!visualEditOn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (draggedVendorIdx !== null) swapVendor(draggedVendorIdx, vIdx);
+                    setDraggedVendorIdx(null);
+                    setDragOverVendorIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedVendorIdx(null);
+                    setDragOverVendorIdx(null);
+                  }}
+                  className={`relative snap-start shrink-0 w-36 sm:w-40 rounded-2xl transition-all ${
+                    visualEditOn
+                      ? isOverV
+                        ? 'ring-2 ring-violet-600 scale-[1.02] cursor-grabbing'
+                        : 'ring-1 ring-dashed ring-violet-300 cursor-grab active:cursor-grabbing'
+                      : ''
+                  }`}
+                >
+                  {visualEditOn && (
+                    <div className="absolute -top-2.5 right-1.5 z-20 inline-flex items-center gap-0.5 rounded-md bg-white border border-violet-300 px-1 py-0.5 text-[10px] font-black text-violet-700 shadow-xs">
+                      <button
+                        type="button"
+                        disabled={vIdx === 0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          swapVendor(vIdx, vIdx - 1);
+                        }}
+                        className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang trái"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={vIdx === orderedVendors.length - 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          swapVendor(vIdx, vIdx + 1);
+                        }}
+                        className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang phải"
+                      >
+                        →
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    href={`/shop/${v.handle || v.id}`}
+                    className="group w-full h-full p-3 rounded-2xl border border-gray-100 bg-gray-50/50 hover:bg-white hover:border-[#ff7f5c]/40 hover:shadow-md transition-all flex flex-col items-center text-center gap-2"
+                  >
+                    <div className="w-14 h-14 rounded-2xl overflow-hidden border border-gray-200 bg-white shadow-sm shrink-0">
+                      <img
+                        src={v.logo || 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200'}
+                        alt={v.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    </div>
+                    <div className="w-full min-w-0">
+                      <h3 className="font-bold text-gray-900 text-xs truncate group-hover:text-[#ff7f5c] transition">
+                        {v.name}
+                      </h3>
+                      <p className="text-[10px] font-semibold text-gray-400 mt-0.5">
+                        {v.product_count || 0} sản phẩm
+                      </p>
+                    </div>
+                  </Link>
                 </div>
-                <div className="w-full min-w-0">
-                  <h3 className="font-bold text-gray-900 text-xs truncate group-hover:text-[#ff7f5c] transition">
-                    {v.name}
-                  </h3>
-                  <p className="text-[10px] font-semibold text-gray-400 mt-0.5">
-                    {v.product_count || 0} sản phẩm
-                  </p>
-                </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       );
     }
 
     if (sec.id === 'banners') {
-      if (liveBanners.length === 0) return null;
+      if (orderedBanners.length === 0) return null;
+      const swapBanner = (from: number, to: number) => {
+        if (from === to || from < 0 || to < 0 || to >= orderedBanners.length) return;
+        const ids = orderedBanners.map((b: any) => String(b.id));
+        const [moved] = ids.splice(from, 1);
+        ids.splice(to, 0, moved);
+        persistHomePatch({ banner_order: ids });
+      };
       return (
-        <section key={`sec-banners-${idx}`} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {liveBanners.map((b: any) => (
-              <Link
-                key={b.id}
-                href={b.link_url === '/san-pham' ? '/products' : b.link_url || '/products'}
-                className="group relative h-48 sm:h-56 rounded-2xl overflow-hidden shadow-md border border-gray-100 block"
-              >
-                <img src={b.image_url} alt={b.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent flex flex-col justify-end p-5">
-                  <span className="inline-block w-fit px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ backgroundColor: accent }}>
-                    Ưu đãi nổi bật
-                  </span>
-                  <h3 className="text-white font-black text-lg sm:text-xl leading-snug drop-shadow">{b.title}</h3>
-                  <span className="text-orange-200 text-xs font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-                    Xem ngay <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
+        <section key={`sec-banners-${idx}`} className="space-y-3">
+          {visualEditOn && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-violet-200 bg-white p-1 shadow-sm text-[11px] font-bold">
+              <span className="px-2 text-violet-700">✥ Kéo thả card banner trái/phải • Số cột:</span>
+              {[1, 2, 3].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => persistHomePatch({ banners_cols: n })}
+                  className={`px-2.5 py-0.5 rounded-lg cursor-pointer transition ${
+                    bannersCols === n ? 'bg-violet-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+                  }`}
+                >
+                  {n} cột
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={bannersGridClass}>
+            {orderedBanners.map((b: any, bIdx: number) => {
+              const isOverB = dragOverBannerIdx === bIdx && draggedBannerIdx !== bIdx;
+              return (
+                <div
+                  key={b.id}
+                  draggable={visualEditOn}
+                  onDragStart={(e) => {
+                    if (!visualEditOn) return;
+                    e.stopPropagation();
+                    setDraggedBannerIdx(bIdx);
+                  }}
+                  onDragOver={(e) => {
+                    if (!visualEditOn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (dragOverBannerIdx !== bIdx) setDragOverBannerIdx(bIdx);
+                  }}
+                  onDrop={(e) => {
+                    if (!visualEditOn) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (draggedBannerIdx !== null) swapBanner(draggedBannerIdx, bIdx);
+                    setDraggedBannerIdx(null);
+                    setDragOverBannerIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedBannerIdx(null);
+                    setDragOverBannerIdx(null);
+                  }}
+                  className={`relative rounded-2xl transition-all ${
+                    visualEditOn
+                      ? isOverB
+                        ? 'ring-4 ring-violet-600 scale-[1.01] cursor-grabbing'
+                        : 'ring-2 ring-dashed ring-violet-400 cursor-grab active:cursor-grabbing'
+                      : ''
+                  }`}
+                >
+                  {visualEditOn && (
+                    <div className="absolute top-2.5 right-2.5 z-20 inline-flex items-center gap-1 rounded-lg bg-white/95 border border-violet-300 px-2 py-1 text-[11px] font-black text-violet-700 shadow-md">
+                      <span className="select-none">✥ Banner {bIdx + 1}</span>
+                      <button
+                        type="button"
+                        disabled={bIdx === 0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          swapBanner(bIdx, bIdx - 1);
+                        }}
+                        className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang trái"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bIdx === orderedBanners.length - 1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          swapBanner(bIdx, bIdx + 1);
+                        }}
+                        className="px-1.5 py-0.5 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                        title="Đổi sang phải"
+                      >
+                        →
+                      </button>
+                    </div>
+                  )}
+                  <Link
+                    href={b.link_url === '/san-pham' ? '/products' : b.link_url || '/products'}
+                    className="group relative h-48 sm:h-56 rounded-2xl overflow-hidden shadow-md border border-gray-100 block"
+                  >
+                    <img src={b.image_url} alt={b.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent flex flex-col justify-end p-5">
+                      <span className="inline-block w-fit px-2.5 py-0.5 rounded-full text-white text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ backgroundColor: accent }}>
+                        Ưu đãi nổi bật
+                      </span>
+                      <h3 className="text-white font-black text-lg sm:text-xl leading-snug drop-shadow">{b.title}</h3>
+                      <span className="text-orange-200 text-xs font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                        Xem ngay <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </Link>
                 </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       );
@@ -690,13 +888,33 @@ export default function HomePageClient({
     if (sec.id === 'category_products') {
       const perCat = Number(homeCfg?.products_per_cat || homeCfg?.products_per_category || 4);
       const hideEmpty = Boolean(homeCfg?.hide_empty_categories);
+      const prodOrderMap: Record<string, string[]> = homeCfg?.product_order || {};
       return (
         <section key={`sec-cat-products-${idx}`} className="space-y-8">
-          {CATEGORIES.map((cat) => {
-            const catItems = products
-              .filter((p) => (p.categorySlug || (p as any).category) === cat.slug)
-              .slice(0, perCat);
+          {orderedCategories.map((cat) => {
+            const rawCatItems = products.filter((p) => (p.categorySlug || (p as any).category) === cat.slug);
+            const savedOrder = Array.isArray(prodOrderMap[cat.slug]) ? prodOrderMap[cat.slug].map(String) : null;
+            let orderedCatItems = rawCatItems;
+            if (savedOrder && savedOrder.length > 0) {
+              const pMap = new Map(rawCatItems.map((p) => [String(p.id), p]));
+              const sorted = savedOrder.map((id) => pMap.get(id)).filter(Boolean) as Product[];
+              for (const p of rawCatItems) {
+                if (!sorted.some((s) => String(s.id) === String(p.id))) sorted.push(p);
+              }
+              orderedCatItems = sorted;
+            }
+            const catItems = orderedCatItems.slice(0, perCat);
             if (hideEmpty && catItems.length === 0) return null;
+
+            const swapProduct = (from: number, to: number) => {
+              if (from === to || from < 0 || to < 0 || to >= orderedCatItems.length) return;
+              const ids = orderedCatItems.map((p) => String(p.id));
+              const [moved] = ids.splice(from, 1);
+              ids.splice(to, 0, moved);
+              persistHomePatch({
+                product_order: { ...prodOrderMap, [cat.slug]: ids },
+              });
+            };
 
             return (
               <div
@@ -735,9 +953,79 @@ export default function HomePageClient({
 
                 {catItems.length > 0 ? (
                   <div className={productsGridClass}>
-                    {catItems.map((product) => (
-                      <ProductCard key={product.id} product={product} />
-                    ))}
+                    {catItems.map((product, pIdx) => {
+                      const isOverP =
+                        dragOverProd?.cat === cat.slug &&
+                        dragOverProd?.idx === pIdx &&
+                        !(draggedProd?.cat === cat.slug && draggedProd?.idx === pIdx);
+                      if (!visualEditOn) {
+                        return <ProductCard key={product.id} product={product} />;
+                      }
+                      return (
+                        <div
+                          key={product.id}
+                          draggable
+                          onDragStart={(e) => {
+                            e.stopPropagation();
+                            setDraggedProd({ cat: cat.slug, idx: pIdx });
+                          }}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (dragOverProd?.cat !== cat.slug || dragOverProd?.idx !== pIdx) {
+                              setDragOverProd({ cat: cat.slug, idx: pIdx });
+                            }
+                          }}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            if (draggedProd && draggedProd.cat === cat.slug) {
+                              swapProduct(draggedProd.idx, pIdx);
+                            }
+                            setDraggedProd(null);
+                            setDragOverProd(null);
+                          }}
+                          onDragEnd={() => {
+                            setDraggedProd(null);
+                            setDragOverProd(null);
+                          }}
+                          className={`relative rounded-2xl transition-all ${
+                            isOverP
+                              ? 'ring-4 ring-violet-600 scale-[1.02] cursor-grabbing'
+                              : 'ring-2 ring-dashed ring-violet-300 cursor-grab active:cursor-grabbing'
+                          }`}
+                        >
+                          <div className="absolute top-2 right-2 z-20 inline-flex items-center gap-0.5 rounded-lg bg-white/95 border border-violet-300 px-1.5 py-0.5 text-[10px] font-black text-violet-700 shadow-md">
+                            <span className="select-none mr-0.5">✥</span>
+                            <button
+                              type="button"
+                              disabled={pIdx === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                swapProduct(pIdx, pIdx - 1);
+                              }}
+                              className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                              title="Đổi sang trái"
+                            >
+                              ←
+                            </button>
+                            <button
+                              type="button"
+                              disabled={pIdx === catItems.length - 1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                swapProduct(pIdx, pIdx + 1);
+                              }}
+                              className="px-1 hover:bg-violet-100 rounded disabled:opacity-30 cursor-pointer"
+                              title="Đổi sang phải"
+                            >
+                              →
+                            </button>
+                          </div>
+                          <ProductCard product={product} />
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="py-8 text-center text-xs text-gray-400 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
