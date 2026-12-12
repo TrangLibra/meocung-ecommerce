@@ -47,6 +47,7 @@ const COLOR_PRESETS = [
 ];
 
 const SECTION_LABELS: Record<string, string> = {
+  pages: 'Quản lý & Tạo Trang Mới',
   theme: 'Giao diện, Font & Màu sắc',
   header_nav: 'Header & Thanh Navbar',
   footer: 'Chân trang (Footer)',
@@ -85,6 +86,12 @@ export default function InlineEditorOverlay({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [showHiddenMenu, setShowHiddenMenu] = useState<boolean>(false);
   const [siteDraft, setSiteDraft] = useState<Record<string, any>>({});
+  const [customPages, setCustomPages] = useState<any[]>([]);
+  const [newPageTitle, setNewPageTitle] = useState('');
+  const [newPageSlug, setNewPageSlug] = useState('');
+  const [newPageTemplate, setNewPageTemplate] = useState<'blank' | 'about' | 'promo'>('blank');
+  const [creatingPage, setCreatingPage] = useState(false);
+  const [pageError, setPageError] = useState<string | null>(null);
 
   useEffect(() => {
     const inIframe = typeof window !== 'undefined' && window.self !== window.top;
@@ -134,6 +141,16 @@ export default function InlineEditorOverlay({
 
   const openQuickEdit = (id: string) => {
     setEditingId(id);
+    if (id === 'pages') {
+      setPageError(null);
+      fetch('/api/pages', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (Array.isArray(data?.pages)) setCustomPages(data.pages);
+        })
+        .catch(() => {});
+      return;
+    }
     if (id === 'header_nav' || id === 'footer') {
       fetch('/api/admin/site-settings', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
@@ -397,6 +414,14 @@ export default function InlineEditorOverlay({
             <>
               <button
                 type="button"
+                onClick={() => openQuickEdit('pages')}
+                className="px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer transition shadow-xs"
+                title="Tạo trang mới từ đầu hoặc quản lý các trang đã tạo"
+              >
+                📄 Tạo trang
+              </button>
+              <button
+                type="button"
                 onClick={() => openQuickEdit('theme')}
                 className="px-2.5 py-1 rounded-full bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold text-[11px] cursor-pointer transition border border-violet-200"
                 title="Đổi font chữ, màu chữ, màu nền, số cột"
@@ -503,6 +528,148 @@ export default function InlineEditorOverlay({
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
+            {editingId === 'pages' && (
+              <div className="space-y-5">
+                <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4 space-y-3">
+                  <div className="font-black text-violet-800 text-sm">➕ Tạo trang mới từ đầu</div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Tiêu đề trang *</label>
+                    <input
+                      type="text"
+                      value={newPageTitle}
+                      placeholder="VD: Giới Thiệu, Khuyến Mãi Tết, Tuyển Dụng..."
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setNewPageTitle(v);
+                        const autoSlug = v
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .replace(/đ/g, 'd')
+                          .replace(/Đ/g, 'd')
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '-')
+                          .replace(/^-+|-+$/g, '');
+                        setNewPageSlug(autoSlug);
+                      }}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 font-bold outline-none focus:border-violet-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Đường dẫn (Slug)</label>
+                    <div className="flex items-center rounded-xl border border-gray-200 bg-white overflow-hidden">
+                      <span className="px-2.5 py-2 bg-gray-100 text-gray-500 font-mono text-[11px]">/p/</span>
+                      <input
+                        type="text"
+                        value={newPageSlug}
+                        placeholder="gioi-thieu"
+                        onChange={(e) => setNewPageSlug(e.target.value)}
+                        className="flex-1 px-2.5 py-2 font-mono text-[11px] outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-gray-700">Bắt đầu từ mẫu</label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { id: 'blank', label: '⬜ Trang trắng' },
+                        { id: 'about', label: '🏢 Giới thiệu' },
+                        { id: 'promo', label: '🔥 Landing Sale' },
+                      ].map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => setNewPageTemplate(tpl.id as any)}
+                          className={`py-2 px-1.5 rounded-xl font-bold border text-[11px] cursor-pointer transition ${
+                            newPageTemplate === tpl.id
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                          }`}
+                        >
+                          {tpl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {pageError && <div className="text-rose-600 font-bold text-[11px]">⚠️ {pageError}</div>}
+                  <button
+                    type="button"
+                    disabled={creatingPage || !newPageTitle.trim()}
+                    onClick={async () => {
+                      setCreatingPage(true);
+                      setPageError(null);
+                      try {
+                        const res = await fetch('/api/pages', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            title: newPageTitle.trim(),
+                            slug: newPageSlug.trim(),
+                            template: newPageTemplate,
+                            status: 'draft',
+                          }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data?.error || 'Không thể tạo trang');
+                        window.location.href = `/p/${data.page.slug}?edit=1`;
+                      } catch (err: any) {
+                        setPageError(err?.message || 'Lỗi tạo trang');
+                      } finally {
+                        setCreatingPage(false);
+                      }
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold shadow-sm disabled:opacity-50 cursor-pointer transition"
+                  >
+                    {creatingPage ? '⏳ Đang tạo trang...' : '✨ Tạo & Mở trình dựng trang ngay'}
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="font-black text-gray-800">📚 Các trang đã tạo ({customPages.length})</div>
+                  {customPages.length === 0 ? (
+                    <div className="text-gray-400 text-center py-6 rounded-2xl border border-dashed border-gray-200">
+                      Chưa có trang tùy chỉnh nào. Hãy tạo trang đầu tiên ở trên!
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {customPages.map((pg) => (
+                        <div key={pg.id} className="rounded-xl border border-gray-200 bg-white p-3 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-gray-900 truncate">{pg.title}</div>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className="font-mono text-[10px] text-gray-500">/p/{pg.slug}</span>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${pg.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}`}>
+                                {pg.status === 'published' ? 'Published' : 'Draft'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <a
+                              href={`/p/${pg.slug}?edit=1`}
+                              className="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-700 font-bold text-[11px] hover:bg-violet-200"
+                            >
+                              ✏️ Sửa
+                            </a>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirm(`Xóa trang "${pg.title}"?`)) return;
+                                await fetch(`/api/pages/${encodeURIComponent(pg.slug)}`, { method: 'DELETE' });
+                                setCustomPages((prev) => prev.filter((x) => x.slug !== pg.slug));
+                              }}
+                              className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[11px] hover:bg-rose-100 cursor-pointer"
+                              title="Xóa trang"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {editingId === 'header_nav' && (
               <div className="space-y-4">
                 <div className="space-y-1">
@@ -1363,7 +1530,7 @@ export default function InlineEditorOverlay({
               </div>
             )}
 
-            {!['theme', 'header_nav', 'footer', 'hero', 'vendors', 'banners', 'categories', 'products', 'category_products', 'blog'].includes(editingId) && (
+            {!['pages', 'theme', 'header_nav', 'footer', 'hero', 'vendors', 'banners', 'categories', 'products', 'category_products', 'blog'].includes(editingId) && (
               <p className="text-gray-600 leading-relaxed">
                 Bạn có thể kéo thả trực tiếp khối này trên trang (hoặc dùng chế độ <strong>EDIT COLUMNS</strong> đối với khối 4 cột Cam kết dịch vụ) để đổi vị trí cột và nội dung tại chỗ.
               </p>
@@ -1376,15 +1543,17 @@ export default function InlineEditorOverlay({
               onClick={() => setEditingId(null)}
               className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-xs font-bold text-gray-700 hover:bg-gray-100 cursor-pointer"
             >
-              Cancel
+              {editingId === 'pages' ? 'Đóng' : 'Cancel'}
             </button>
-            <button
-              type="button"
-              onClick={saveQuickEdit}
-              className="px-5 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm cursor-pointer"
-            >
-              Save {SECTION_LABELS[editingId] || 'Block'}
-            </button>
+            {editingId !== 'pages' && (
+              <button
+                type="button"
+                onClick={saveQuickEdit}
+                className="px-5 py-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold shadow-sm cursor-pointer"
+              >
+                Save {SECTION_LABELS[editingId] || 'Block'}
+              </button>
+            )}
           </div>
         </div>
       )}
